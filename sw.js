@@ -1,4 +1,4 @@
-const CACHE = 'innovo-suite-v1';
+const CACHE = 'innovo-suite-v2';
 const CORE = [
   './', './index.html', './assets/style.css', './assets/app.js', './manifest.webmanifest',
   './apps/materials-bank/', './apps/cutting-optimizer/', './apps/concrete-calculator/',
