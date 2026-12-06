@@ -41,21 +41,27 @@ const I = {
 };
 const lang = Lang.apply(I);
 const KEY='dp-acts';
-let acts = Store.read(KEY, [
- {id:1, name:'Earthworks — أعمال الحفر والردم', w:15, p:100, a:100},
- {id:2, name:'Foundations — الأساسات', w:25, p:90, a:82},
- {id:3, name:'Concrete frame — الهيكل الخرساني', w:35, p:55, a:41},
- {id:4, name:'Blockwork — أعمال المباني', w:15, p:20, a:18},
- {id:5, name:'MEP rough-in — تأسيسات كهر وميكانيكا', w:10, p:10, a:6}
-]);
+const SEED = [
+ {name:'Earthworks — أعمال الحفر والردم', w:15, p:100, a:100},
+ {name:'Foundations — الأساسات', w:25, p:90, a:82},
+ {name:'Concrete frame — الهيكل الخرساني', w:35, p:55, a:41},
+ {name:'Blockwork — أعمال المباني', w:15, p:20, a:18},
+ {name:'MEP rough-in — تأسيسات كهر وميكانيكا', w:10, p:10, a:6}
+];
+let acts = Store.read(KEY, SEED);
 function save(){ Store.write(KEY, acts); }
-function addAct(){
+SyncStore.load('drone-progress','activities',KEY,SEED).then(x=>{ acts=x; render(); });
+async function addAct(){
   const name=$('#fName').value.trim(); if(!name) return;
-  acts.push({id:Date.now(), name, w:parseFloat($('#fW').value)||0, p:parseFloat($('#fP').value)||0, a:parseFloat($('#fA').value)||0});
+  const obj={name, w:parseFloat($('#fW').value)||0, p:parseFloat($('#fP').value)||0, a:parseFloat($('#fA').value)||0};
+  try{ const saved=await SyncStore.create('drone-progress','activities',obj); acts.push({...obj, id:saved.id}); }
+  catch(e){ acts.push({id:Date.now(), ...obj}); }
   save(); $('#fName').value=''; render();
 }
-function updAct(id){ const v=prompt(lang==='ar'?'النسبة الفعلية الجديدة %':'New actual %'); if(v===null) return; const it=acts.find(x=>x.id===id); it.a=Math.max(0,Math.min(100,parseFloat(v)||0)); save(); render(); }
-function delAct(id){ acts=acts.filter(x=>x.id!==id); save(); render(); }
+async function updAct(id){ const v=prompt(lang==='ar'?'النسبة الفعلية الجديدة %':'New actual %'); if(v===null) return; const it=acts.find(x=>x.id===id); it.a=Math.max(0,Math.min(100,parseFloat(v)||0)); save(); render();
+  try{ await SyncStore.update('drone-progress','activities',id,it); }catch(e){} }
+async function delAct(id){ acts=acts.filter(x=>x.id!==id); save(); render();
+  try{ await SyncStore.remove('drone-progress','activities',id); }catch(e){} }
 function render(){
   const tw=acts.reduce((s,x)=>s+x.w,0)||1;
   const wp=acts.reduce((s,x)=>s+x.w*x.p,0)/tw, wa=acts.reduce((s,x)=>s+x.w*x.a,0)/tw;
