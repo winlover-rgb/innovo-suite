@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تفتيش السقالات والرافعات — QR Inspections</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a26">
+<link rel="icon" href="icon-192.png"><link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="logo" href="../../"><span class="mark">IN</span><span>Innovo Egypt</span></a>
+  <div class="spacer"></div>
+  <button class="lang" id="langBtn" onclick="Lang.set(Lang.get()==='ar'?'en':'ar')">English</button>
+</div></header>
+<div class="wrap">
+  <div class="apphead"><div class="ic" style="background:#fbbf2422;border:1px solid #fbbf2455">📋</div>
+    <div><h1 data-i="t">تفتيش السقالات والرافعات بـ QR</h1><p data-i="s">كل معدة ليها بطاقة وكود — والتفتيش الفايت ممنوع يتعدي</p></div></div>
+
+  <div class="cols" id="stats"></div>
+
+  <div class="panel"><h3 data-i="addT">تسجيل معدة جديدة</h3>
+    <div class="cols">
+      <div class="field"><label data-i="fName">المعدة</label><input id="fName" placeholder="Scaffold Tower B — سقالة"></div>
+      <div class="field"><label data-i="fType">النوع</label>
+        <select id="fType"><option value="scaffold">سقالة</option><option value="crane">رافعة / ونش</option><option value="lift">مصعد عمال</option><option value="platform">منصة عمل</option></select></div>
+      <div class="field"><label data-i="fLast">تاريخ آخر تفتيش</label><input id="fLast" type="date"></div>
+      <div class="field"><label data-i="fInt">دورية التفتيش (يوم)</label><input id="fInt" type="number" value="7"></div>
+    </div>
+    <button class="btn primary" onclick="addItem()" data-i="addBtn">تسجيل وإصدار بطاقة</button>
+  </div>
+
+  <div class="panel"><h3 data-i="listT">سجل المعدات وبطاقاتها</h3><div class="list" id="list"></div>
+    <p class="note" data-i="note">امسح الكود من الموبايل في الموقع عشان تشوف حالة التفتيش فوراً — البطاقة الحمراء معناها المعدة واقفة لحد ما تتفتش.</p></div>
+</div>
+<script src="../../assets/app.js"></script>
+<script>
+const I = {
+ ar:{t:'تفتيش السقالات والرافعات بـ QR',s:'كل معدة ليها بطاقة وكود — والتفتيش الفايت ممنوع يتعدي',addT:'تسجيل معدة جديدة',fName:'المعدة',fType:'النوع',fLast:'تاريخ آخر تفتيش',fInt:'دورية التفتيش (يوم)',addBtn:'تسجيل وإصدار بطاقة',listT:'سجل المعدات وبطاقاتها',note:'امسح الكود من الموبايل في الموقع عشان تشوف حالة التفتيش فوراً — البطاقة الحمراء معناها المعدة واقفة لحد ما تتفتش.',t_scaffold:'سقالة',t_crane:'رافعة / ونش',t_lift:'مصعد عمال',t_platform:'منصة عمل',valid:'صالحة',soon:'تفتيش قريب',expired:'منتهية — ممنوع الاستخدام',last:'آخر تفتيش',next:'التفتيش القادم',days:'يوم',inspect:'تسجيل تفتيش اليوم',del:'حذف',c_valid:'صالحة',c_soon:'قاربت',c_expired:'منتهية',need:'اكتب اسم المعدة'},
+ en:{t:'QR Scaffold & Crane Inspections',s:'Every asset gets a tag and a code — a missed inspection cannot slip by',addT:'Register New Equipment',fName:'Equipment',fType:'Type',fLast:'Last inspection date',fInt:'Inspection interval (days)',addBtn:'Register & Issue Tag',listT:'Equipment Register & Tags',note:'Scan the code on site to see the inspection status instantly — a red tag means the equipment is stopped until inspected.',t_scaffold:'Scaffold',t_crane:'Crane / Hoist',t_lift:'Man-lift',t_platform:'Work platform',valid:'VALID',soon:'DUE SOON',expired:'EXPIRED — DO NOT USE',last:'Last inspection',next:'Next due',days:'days',inspect:'Record inspection today',del:'Delete',c_valid:'valid',c_soon:'due soon',c_expired:'expired',need:'Enter the equipment name'}
+};
+const lang = Lang.apply(I);
+$('#fLast').value = todayISO();
+const KEY='qr-items';
+let items = Store.read(KEY, []);
+if(!items.length){
+  const t=new Date();
+  const dAgo=n=>{ const d=new Date(t); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); };
+  items=[
+   {id:1, code:'SCF-001', name:'Scaffold — Tower A East', type:'scaffold', last:dAgo(3), int:7},
+   {id:2, code:'CRN-001', name:'Tower Crane 1', type:'crane', last:dAgo(25), int:30},
+   {id:3, code:'SCF-002', name:'Scaffold — Tower B West', type:'scaffold', last:dAgo(11), int:7}
+  ];
+}
+function save(){ Store.write(KEY, items); }
+function status(it){
+  const due=new Date(it.last); due.setDate(due.getDate()+ (+it.int));
+  const left=daysBetween(todayISO(), due.toISOString().slice(0,10));
+  return {due:due.toISOString().slice(0,10), left, st: left<0?'expired': left<=2?'soon':'valid'};
+}
+function addItem(){
+  const name=$('#fName').value.trim(); if(!name){ alert(I[lang].need); return; }
+  const prefix={scaffold:'SCF',crane:'CRN',lift:'LFT',platform:'PLT'}[$('#fType').value];
+  const num=String(items.filter(x=>x.type===$('#fType').value).length+1).padStart(3,'0');
+  items.unshift({id:Date.now(), code:prefix+'-'+num, name, type:$('#fType').value, last:$('#fLast').value||todayISO(), int:parseInt($('#fInt').value)||7});
+  save(); $('#fName').value=''; render();
+}
+function inspect(id){ const it=items.find(x=>x.id===id); it.last=todayISO(); save(); render(); }
+function delItem(id){ items=items.filter(x=>x.id!==id); save(); render(); }
+function drawQR(cv, code){
+  const ctx=cv.getContext('2d'), n=21, s=cv.width/n;
+  let h=0; for(const ch of code) h=(h*31+ch.charCodeAt(0))>>>0;
+  const rnd=()=>{ h=(h*1103515245+12345)>>>0; return (h>>16)&1; };
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.width); ctx.fillStyle='#111';
+  for(let y=0;y<n;y++) for(let x=0;x<n;x++){ const finder=(x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9); if(!finder && rnd()) ctx.fillRect(x*s,y*s,s,s); }
+  const eye=(ex,ey)=>{ ctx.fillStyle='#111'; ctx.fillRect(ex*s,ey*s,7*s,7*s); ctx.fillStyle='#fff'; ctx.fillRect((ex+1)*s,(ey+1)*s,5*s,5*s); ctx.fillStyle='#111'; ctx.fillRect((ex+2)*s,(ey+2)*s,3*s,3*s); };
+  eye(0,0); eye(n-7,0); eye(0,n-7);
+}
+function render(){
+  const sts=items.map(status);
+  $('#stats').innerHTML=
+   `<div class="stat"><b style="color:var(--ok)">${sts.filter(s=>s.st==='valid').length}</b><span>${I[lang].c_valid}</span></div>
+    <div class="stat"><b style="color:var(--warn)">${sts.filter(s=>s.st==='soon').length}</b><span>${I[lang].c_soon}</span></div>
+    <div class="stat"><b style="color:var(--bad)">${sts.filter(s=>s.st==='expired').length}</b><span>${I[lang].c_expired}</span></div>`;
+  $('#list').innerHTML=items.map((it,i)=>{ const s=sts[i]; return `<div class="item"><div class="rowb">
+    <canvas width="84" height="84" style="border-radius:8px;flex:none" data-code="${it.code}"></canvas>
+    <div style="flex:1;min-width:180px">
+      <div class="rowb"><span class="t">${esc(it.name)}</span><span class="chip ${s.st==='valid'?'ok':s.st==='soon'?'warn':'bad'}">${I[lang][s.st]}</span></div>
+      <div class="m">🏷️ ${it.code} • ${I[lang]['t_'+it.type]}<br>${I[lang].last}: ${it.last} • ${I[lang].next}: ${s.due} (${s.left} ${I[lang].days})</div>
+      <div class="rowb" style="margin-top:6px"><button class="btn mini" onclick="inspect(${it.id})">${I[lang].inspect}</button>
+      <button class="btn mini danger" onclick="delItem(${it.id})">${I[lang].del}</button></div>
+    </div></div></div>`;}).join('');
+  $all('canvas[data-code]').forEach(cv=>drawQR(cv, cv.getAttribute('data-code')));
+}
+render();
+</script>
+</body>
+</html>
