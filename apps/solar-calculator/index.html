@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة الطاقة الشمسية — Solar Calculator</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a26">
+<link rel="icon" href="icon-192.png"><link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="logo" href="../../"><span class="mark">IN</span><span>Innovo Egypt</span></a>
+  <div class="spacer"></div>
+  <button class="lang" id="langBtn" onclick="Lang.set(Lang.get()==='ar'?'en':'ar')">English</button>
+</div></header>
+<div class="wrap">
+  <div class="apphead"><div class="ic" style="background:#facc1522;border:1px solid #facc1555">☀️</div>
+    <div><h1 data-i="t">حاسبة الطاقة الشمسية للكرفانات</h1><p data-i="s">أحمالك اليومية → ألواح وبطاريات وتوفير ديزل</p></div></div>
+
+  <div class="panel"><h3 data-i="loadsT">الأحمال اليومية في الموقع</h3>
+    <div id="loads"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" onclick="addRow()" data-i="addRow">+ إضافة حمل</button>
+      <button class="btn primary" onclick="calc()" data-i="calc">احسب النظام</button>
+    </div>
+    <div class="cols" style="margin-top:14px">
+      <div class="field"><label data-i="fSun">ساعات شمس فعالة / يوم (مصر ≈ 5.5)</label><input id="sun" type="number" step="any" value="5.5"></div>
+      <div class="field"><label data-i="fDiesel">تكلفة تشغيل الجينيريتور يومياً (جنيه)</label><input id="diesel" type="number" step="any" value="450"></div>
+      <div class="field"><label data-i="fCost">تكلفة النظام التقديرية لكل kWp (جنيه)</label><input id="costkw" type="number" step="any" value="22000"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="out" style="display:none"><h3 data-i="outT">النظام المقترح</h3><div class="cols" id="stats"></div>
+    <p class="note" data-i="note2">أرقام تقديرية للدراسة الأولية (لوح 550W، عمق تفريغ بطارية 80%، كفاءة نظام 85%) — الدراسة التنفيذية تحتاج معاينة موقع.</p></div>
+</div>
+<script src="../../assets/app.js"></script>
+<script>
+const I = {
+ ar:{t:'حاسبة الطاقة الشمسية للكرفانات',s:'أحمالك اليومية → ألواح وبطاريات وتوفير ديزل',loadsT:'الأحمال اليومية في الموقع',addRow:'+ إضافة حمل',calc:'احسب النظام',fSun:'ساعات شمس فعالة / يوم (مصر ≈ 5.5)',fDiesel:'تكلفة تشغيل الجينيريتور يومياً (جنيه)',fCost:'تكلفة النظام التقديرية لكل kWp (جنيه)',outT:'النظام المقترح',note2:'أرقام تقديرية للدراسة الأولية (لوح 550W، عمق تفريغ بطارية 80%، كفاءة نظام 85%) — الدراسة التنفيذية تحتاج معاينة موقع.',name:'الحمل',watts:'القدرة (واط)',qty:'العدد',hours:'ساعات/يوم',del:'حذف',daily:'الاستهلاك اليومي',panels:'ألواح 550W',kwp:'قدرة النظام',batt:'بطاريات ليثيوم',inv:'إنفرتر مقترح',saveM:'توفير شهري (ديزل)',cost:'تكلفة النظام التقديرية',payback:'فترة الاسترداد',months:'شهر',egp:'جنيه'},
+ en:{t:'Solar Calculator for Site Cabins',s:'Your daily loads → panels, batteries and diesel savings',loadsT:'Daily Site Loads',addRow:'+ Add Load',calc:'Size the System',fSun:'Effective sun hours / day (Egypt ≈ 5.5)',fDiesel:'Daily generator running cost (EGP)',fCost:'Estimated system cost per kWp (EGP)',outT:'Proposed System',note2:'Indicative figures for a first study (550W panels, 80% battery depth of discharge, 85% system efficiency) — a site survey is needed for the executive design.',name:'Load',watts:'Power (W)',qty:'Qty',hours:'Hours/day',del:'Delete',daily:'Daily consumption',panels:'550W panels',kwp:'System size',batt:'Lithium batteries',inv:'Suggested inverter',saveM:'Monthly saving (diesel)',cost:'Estimated system cost',payback:'Payback period',months:'months',egp:'EGP'}
+};
+const lang = Lang.apply(I);
+function addRow(n='',w='',q='',h=''){
+  const d=document.createElement('div'); d.className='cols'; d.style.marginBottom='8px';
+  d.innerHTML=`<div class="field" style="margin:0"><label>${I[lang].name}</label><input class="ln" value="${n}"></div>
+   <div class="field" style="margin:0"><label>${I[lang].watts}</label><input type="number" class="lw" value="${w}"></div>
+   <div class="field" style="margin:0"><label>${I[lang].qty}</label><input type="number" class="lq" value="${q}"></div>
+   <div class="field" style="margin:0"><label>${I[lang].hours}</label><input type="number" step="any" class="lh" value="${h}"></div>
+   <div class="field" style="margin:0"><label>&nbsp;</label><button class="btn danger" onclick="this.closest('.cols').remove()">${I[lang].del}</button></div>`;
+  $('#loads').appendChild(d);
+}
+addRow(lang==='ar'?'تكييف كرفان':'Cabin AC',1500,3,10);
+addRow(lang==='ar'?'إضاءة LED':'LED lighting',100,12,12);
+addRow(lang==='ar'?'ثلاجة + أجهزة مكتب':'Fridge + office',300,2,24);
+addRow(lang==='ar'?'إضاءة موقع ليلية':'Site floodlights',400,4,10);
+function calc(){
+  let wh=0, peak=0;
+  $all('#loads .cols').forEach(r=>{
+    const w=parseFloat($('.lw',r).value)||0, q=parseFloat($('.lq',r).value)||0, h=parseFloat($('.lh',r).value)||0;
+    wh+=w*q*h; peak+=w*q;
+  });
+  const kwh=wh/1000, sun=parseFloat($('#sun').value)||5.5;
+  const kwp=kwh/(sun*0.85);
+  const panels=Math.ceil(kwp*1000/550);
+  const battKwh=kwh*0.6/0.8; // 60% of daily load stored for night, 80% DoD
+  const invKw=Math.ceil(peak/1000*1.25);
+  const cost=kwp*(parseFloat($('#costkw').value)||0);
+  const saveM=(parseFloat($('#diesel').value)||0)*30;
+  const payback=saveM>0? cost/saveM : 0;
+  $('#out').style.display='block';
+  $('#stats').innerHTML=
+   `<div class="stat"><b>${kwh.toFixed(1)} kWh</b><span>${I[lang].daily}</span></div>
+    <div class="stat"><b>${panels}</b><span>${I[lang].panels} (${kwp.toFixed(1)} kWp)</span></div>
+    <div class="stat"><b>${battKwh.toFixed(1)} kWh</b><span>${I[lang].batt}</span></div>
+    <div class="stat"><b>${invKw} kW</b><span>${I[lang].inv}</span></div>
+    <div class="stat"><b style="color:var(--ok)">${saveM.toLocaleString()} ${I[lang].egp}</b><span>${I[lang].saveM}</span></div>
+    <div class="stat"><b>${Math.round(cost).toLocaleString()} ${I[lang].egp}</b><span>${I[lang].cost}</span></div>
+    <div class="stat"><b style="color:var(--accent)">${payback.toFixed(1)} ${I[lang].months}</b><span>${I[lang].payback}</span></div>`;
+}
+</script>
+</body>
+</html>
