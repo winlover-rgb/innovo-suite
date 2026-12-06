@@ -50,29 +50,42 @@ const I = {
 const lang = Lang.apply(I);
 $('#fDate').value = todayISO();
 const BK='tb-bookings', EQ='tb-equipment';
-let bookings = Store.read(BK, [
- {id:1, date:todayISO(), time:'07:30', type:'concrete', sup:'ReadyMix Co.', arrived:true},
- {id:2, date:todayISO(), time:'10:00', type:'steel', sup:'Steel Supplier', arrived:false}
-]);
-let equip = Store.read(EQ, [
- {id:1, name:'Tower Crane 1 — ونش برجي', st:'working', since:todayISO()},
- {id:2, name:'Excavator CAT 320 — حفار', st:'idle', since:todayISO()},
- {id:3, name:'Generator 200kVA — جينيريتور', st:'maint', since:todayISO()}
-]);
+const SEED_BK = [
+ {date:todayISO(), time:'07:30', type:'concrete', sup:'ReadyMix Co.', arrived:true},
+ {date:todayISO(), time:'10:00', type:'steel', sup:'Steel Supplier', arrived:false}
+];
+const SEED_EQ = [
+ {name:'Tower Crane 1 — ونش برجي', st:'working', since:todayISO()},
+ {name:'Excavator CAT 320 — حفار', st:'idle', since:todayISO()},
+ {name:'Generator 200kVA — جينيريتور', st:'maint', since:todayISO()}
+];
+let bookings = Store.read(BK, SEED_BK);
+let equip = Store.read(EQ, SEED_EQ);
 function save(){ Store.write(BK, bookings); Store.write(EQ, equip); }
-function addBooking(){
+SyncStore.load('truck-booking','bookings',BK,SEED_BK).then(x=>{ bookings=x; render(); });
+SyncStore.load('truck-booking','equipment',EQ,SEED_EQ).then(x=>{ equip=x; render(); });
+async function addBooking(){
   const sup=$('#fSup').value.trim(); if(!sup) return;
-  bookings.push({id:Date.now(), date:$('#fDate').value||todayISO(), time:$('#fTime').value, type:$('#fType').value, sup, arrived:false});
+  const obj={date:$('#fDate').value||todayISO(), time:$('#fTime').value, type:$('#fType').value, sup, arrived:false};
+  try{ const saved=await SyncStore.create('truck-booking','bookings',obj); bookings.push({...obj, id:saved.id}); }
+  catch(e){ bookings.push({id:Date.now(), ...obj}); }
   save(); $('#fSup').value=''; render();
 }
-function markArr(id){ const b=bookings.find(x=>x.id===id); b.arrived=true; save(); render(); }
-function delB(id){ bookings=bookings.filter(x=>x.id!==id); save(); render(); }
-function addEq(){
+async function markArr(id){ const b=bookings.find(x=>x.id===id); b.arrived=true; save(); render();
+  try{ await SyncStore.update('truck-booking','bookings',id,b); }catch(e){} }
+async function delB(id){ bookings=bookings.filter(x=>x.id!==id); save(); render();
+  try{ await SyncStore.remove('truck-booking','bookings',id); }catch(e){} }
+async function addEq(){
   const name=$('#fEq').value.trim(); if(!name) return;
-  equip.push({id:Date.now(), name, st:$('#fEqSt').value, since:todayISO()}); save(); $('#fEq').value=''; render();
+  const obj={name, st:$('#fEqSt').value, since:todayISO()};
+  try{ const saved=await SyncStore.create('truck-booking','equipment',obj); equip.push({...obj, id:saved.id}); }
+  catch(e){ equip.push({id:Date.now(), ...obj}); }
+  save(); $('#fEq').value=''; render();
 }
-function cycleEq(id){ const e=equip.find(x=>x.id===id); const order=['working','idle','maint']; e.st=order[(order.indexOf(e.st)+1)%3]; e.since=todayISO(); save(); render(); }
-function delEq(id){ equip=equip.filter(x=>x.id!==id); save(); render(); }
+async function cycleEq(id){ const e=equip.find(x=>x.id===id); const order=['working','idle','maint']; e.st=order[(order.indexOf(e.st)+1)%3]; e.since=todayISO(); save(); render();
+  try{ await SyncStore.update('truck-booking','equipment',id,e); }catch(e){} }
+async function delEq(id){ equip=equip.filter(x=>x.id!==id); save(); render();
+  try{ await SyncStore.remove('truck-booking','equipment',id); }catch(e){} }
 function render(){
   const t=todayISO();
   const rows=bookings.filter(b=>b.date===t).sort((a,b)=>a.time.localeCompare(b.time));
