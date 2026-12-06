@@ -41,17 +41,15 @@ const I = {
 const lang = Lang.apply(I);
 $('#fLast').value = todayISO();
 const KEY='qr-items';
-let items = Store.read(KEY, []);
-if(!items.length){
-  const t=new Date();
-  const dAgo=n=>{ const d=new Date(t); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); };
-  items=[
-   {id:1, code:'SCF-001', name:'Scaffold — Tower A East', type:'scaffold', last:dAgo(3), int:7},
-   {id:2, code:'CRN-001', name:'Tower Crane 1', type:'crane', last:dAgo(25), int:30},
-   {id:3, code:'SCF-002', name:'Scaffold — Tower B West', type:'scaffold', last:dAgo(11), int:7}
-  ];
-}
+const dAgo=n=>{ const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); };
+const SEED=[
+ {code:'SCF-001', name:'Scaffold — Tower A East', type:'scaffold', last:dAgo(3), int:7},
+ {code:'CRN-001', name:'Tower Crane 1', type:'crane', last:dAgo(25), int:30},
+ {code:'SCF-002', name:'Scaffold — Tower B West', type:'scaffold', last:dAgo(11), int:7}
+];
+let items = Store.read(KEY, SEED);
 function save(){ Store.write(KEY, items); }
+SyncStore.load('qr-inspection','items',KEY,SEED).then(x=>{ items=x; render(); });
 function status(it){
   const due=new Date(it.last); due.setDate(due.getDate()+ (+it.int));
   const left=daysBetween(todayISO(), due.toISOString().slice(0,10));
@@ -61,11 +59,18 @@ function addItem(){
   const name=$('#fName').value.trim(); if(!name){ alert(I[lang].need); return; }
   const prefix={scaffold:'SCF',crane:'CRN',lift:'LFT',platform:'PLT'}[$('#fType').value];
   const num=String(items.filter(x=>x.type===$('#fType').value).length+1).padStart(3,'0');
-  items.unshift({id:Date.now(), code:prefix+'-'+num, name, type:$('#fType').value, last:$('#fLast').value||todayISO(), int:parseInt($('#fInt').value)||7});
+  const obj={code:prefix+'-'+num, name, type:$('#fType').value, last:$('#fLast').value||todayISO(), int:parseInt($('#fInt').value)||7};
+  addItemAsync(obj);
+}
+async function addItemAsync(obj){
+  try{ const saved=await SyncStore.create('qr-inspection','items',obj); items.unshift({...obj, id:saved.id}); }
+  catch(e){ items.unshift({id:Date.now(), ...obj}); }
   save(); $('#fName').value=''; render();
 }
-function inspect(id){ const it=items.find(x=>x.id===id); it.last=todayISO(); save(); render(); }
-function delItem(id){ items=items.filter(x=>x.id!==id); save(); render(); }
+async function inspect(id){ const it=items.find(x=>x.id===id); it.last=todayISO(); save(); render();
+  try{ await SyncStore.update('qr-inspection','items',id,it); }catch(e){} }
+async function delItem(id){ items=items.filter(x=>x.id!==id); save(); render();
+  try{ await SyncStore.remove('qr-inspection','items',id); }catch(e){} }
 function drawQR(cv, code){
   const ctx=cv.getContext('2d'), n=21, s=cv.width/n;
   let h=0; for(const ch of code) h=(h*31+ch.charCodeAt(0))>>>0;
