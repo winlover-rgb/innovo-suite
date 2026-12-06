@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تحسين القص — Cutting Optimization</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a26">
+<link rel="icon" href="icon-192.png"><link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="logo" href="../../"><span class="mark">IN</span><span>Innovo Egypt</span></a>
+  <div class="spacer"></div>
+  <button class="lang" id="langBtn" onclick="Lang.set(Lang.get()==='ar'?'en':'ar')">English</button>
+</div></header>
+<div class="wrap">
+  <div class="apphead"><div class="ic" style="background:#38bdf822;border:1px solid #38bdf855">✂️</div>
+    <div><h1 data-i="t">تحسين قص الحديد والخشب</h1><p data-i="s">رتّب القص على أطوال الخامة المتاحة — قصاصات أقل، توفير أكثر</p></div></div>
+
+  <div class="panel"><h3 data-i="inT">بيانات القص</h3>
+    <div class="cols">
+      <div class="field"><label data-i="fStock">طول السيخ / اللوح المتاح (م)</label><input id="stock" type="number" step="any" value="12"></div>
+      <div class="field"><label data-i="fKerf">سُمك شفرة القص (مم)</label><input id="kerf" type="number" step="any" value="3"></div>
+    </div>
+    <div id="cuts"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" onclick="addRow()" data-i="addRow">+ إضافة طول مطلوب</button>
+      <button class="btn primary" onclick="solve()" data-i="solve">احسب خطة القص</button>
+    </div>
+  </div>
+
+  <div class="panel" id="out" style="display:none">
+    <h3 data-i="outT">خطة القص</h3>
+    <div class="cols" id="stats"></div>
+    <div id="bars" style="margin-top:14px"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <p class="note" data-i="note">الخوارزمية: التعبئة التنازلية الأفضل ملاءمة (Best-Fit Decreasing) — نفس منطق برامج تحسين القص الصناعية، وتعمل بالكامل على جهازك.</p>
+</div>
+<script src="../../assets/app.js"></script>
+<script>
+const I = {
+ ar:{t:'تحسين قص الحديد والخشب',s:'رتّب القص على أطوال الخامة المتاحة — قصاصات أقل، توفير أكثر',inT:'بيانات القص',fStock:'طول السيخ / اللوح المتاح (م)',fKerf:'سُمك شفرة القص (مم)',addRow:'+ إضافة طول مطلوب',solve:'احسب خطة القص',outT:'خطة القص',note:'الخوارزمية: التعبئة التنازلية الأفضل ملاءمة (Best-Fit Decreasing) — نفس منطق برامج تحسين القص الصناعية، وتعمل بالكامل على جهازك.',len:'الطول (م)',qty:'العدد',del:'حذف',bars:'سيخ / لوح مطلوب',used:'مستغل',waste:'هالك (قصاصات)',wastePct:'نسبة الهالك',bar:'قطعة',leftover:'باقي'},
+ en:{t:'Cutting Optimization',s:'Nest cuts on available stock lengths — fewer offcuts, more savings',inT:'Cutting Data',fStock:'Stock bar / board length (m)',fKerf:'Saw kerf (mm)',addRow:'+ Add required length',solve:'Calculate Cutting Plan',outT:'Cutting Plan',note:'Algorithm: Best-Fit Decreasing bin packing — the same logic as industrial cutting optimizers, running entirely on your device.',len:'Length (m)',qty:'Qty',del:'Delete',bars:'bars / boards needed',used:'utilized',waste:'waste (offcuts)',wastePct:'waste %',bar:'Bar',leftover:'leftover'}
+};
+const lang = Lang.apply(I);
+const COLORS=['#38bdf8','#f59e0b','#34d399','#a78bfa','#f87171','#facc15','#fb923c','#4ade80','#f472b6','#94a3b8'];
+function addRow(len='',qty=''){
+  const d=document.createElement('div'); d.className='cols'; d.style.marginBottom='8px';
+  d.innerHTML=`<div class="field" style="margin:0"><label>${I[lang].len}</label><input type="number" step="any" class="cl" value="${len}"></div>
+  <div class="field" style="margin:0"><label>${I[lang].qty}</label><input type="number" class="cq" value="${qty}"></div>
+  <div class="field" style="margin:0"><label>&nbsp;</label><button class="btn danger" onclick="this.closest('.cols').remove()">${I[lang].del}</button></div>`;
+  $('#cuts').appendChild(d);
+}
+addRow(3.5,20); addRow(2.75,14); addRow(1.8,30); addRow(1.2,10);
+function solve(){
+  const stock=parseFloat($('#stock').value), kerf=(parseFloat($('#kerf').value)||0)/1000;
+  if(!(stock>0)) return;
+  let pieces=[];
+  $all('#cuts .cols').forEach((r,i)=>{
+    const L=parseFloat($('.cl',r).value), q=parseInt($('.cq',r).value)||0;
+    for(let k=0;k<q;k++) if(L>0 && L<=stock) pieces.push({L, g:i%COLORS.length});
+  });
+  pieces.sort((a,b)=>b.L-a.L);
+  const bars=[];
+  for(const p of pieces){
+    let best=-1, bestLeft=Infinity;
+    bars.forEach((b,bi)=>{ const left=b.left-(p.L+kerf); if(left>=-1e-9 && left<bestLeft){bestLeft=left;best=bi;} });
+    if(best<0) bars.push({left:stock, items:[]}), best=bars.length-1;
+    bars[best].items.push(p); bars[best].left-=(p.L+kerf);
+  }
+  const totalStock=bars.length*stock;
+  const usedLen=pieces.reduce((s,p)=>s+p.L,0);
+  const waste=totalStock-usedLen-(pieces.length*kerf);
+  const wpct=totalStock? (waste/totalStock*100):0;
+  $('#out').style.display='block';
+  $('#stats').innerHTML=
+   `<div class="stat"><b>${bars.length}</b><span>${I[lang].bars}</span></div>
+    <div class="stat"><b>${usedLen.toFixed(2)} m</b><span>${I[lang].used}</span></div>
+    <div class="stat"><b>${waste.toFixed(2)} m</b><span>${I[lang].waste}</span></div>
+    <div class="stat"><b style="color:${wpct<=3?'var(--ok)':wpct<=6?'var(--warn)':'var(--bad)'}">${wpct.toFixed(1)}%</b><span>${I[lang].wastePct}</span></div>`;
+  $('#bars').innerHTML=bars.map((b,bi)=>{
+    const segs=b.items.map(p=>`<div class="seg" title="${p.L} m" style="width:${(p.L/stock*100).toFixed(2)}%;background:${COLORS[p.g]}"></div>`).join('');
+    const left=Math.max(0,b.left+kerf);
+    return `<div class="bar-row"><span style="min-width:64px" class="note">${I[lang].bar} ${bi+1}</span><div style="flex:1;display:flex;gap:2px">${segs}</div><span class="note">${I[lang].leftover}: ${left.toFixed(2)} m</span></div>`;
+  }).join('');
+  const groups={}; pieces.forEach(p=>{groups[p.L]=(groups[p.L]||0)+1;});
+  $('#legend').innerHTML=Object.entries(groups).map(([L,c],i)=>`<span>■ <span style="color:${COLORS[Object.keys(groups).indexOf(L)%COLORS.length]}">${L} m × ${c}</span></span>`).join('');
+}
+</script>
+</body>
+</html>
