@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حجز الشاحنات والمعدات — Truck Booking</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a26">
+<link rel="icon" href="icon-192.png"><link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="logo" href="../../"><span class="mark">IN</span><span>Innovo Egypt</span></a>
+  <div class="spacer"></div>
+  <button class="lang" id="langBtn" onclick="Lang.set(Lang.get()==='ar'?'en':'ar')">English</button>
+</div></header>
+<div class="wrap">
+  <div class="apphead"><div class="ic" style="background:#34d39922;border:1px solid #34d39955">🚛</div>
+    <div><h1 data-i="t">حجز الشاحنات وتتبع المعدات</h1><p data-i="s">كل عربية ليها ميعاد — وكل معدة حالتها باينة</p></div></div>
+
+  <div class="panel"><h3 data-i="bookT">حجز وصول جديد</h3>
+    <div class="cols">
+      <div class="field"><label data-i="fDate">التاريخ</label><input id="fDate" type="date"></div>
+      <div class="field"><label data-i="fTime">الساعة</label><input id="fTime" type="time" value="08:00"></div>
+      <div class="field"><label data-i="fType">النوع</label>
+        <select id="fType"><option value="concrete">خرسانة</option><option value="materials">مواد</option><option value="steel">حديد</option><option value="equipment">معدة</option></select></div>
+      <div class="field"><label data-i="fSup">المورد / الشركة</label><input id="fSup"></div>
+    </div>
+    <button class="btn primary" onclick="addBooking()" data-i="bookBtn">احجز الميعاد</button>
+  </div>
+
+  <div class="panel"><h3 data-i="listT">حجوزات اليوم</h3><div class="list" id="bookings"></div></div>
+
+  <div class="panel"><h3 data-i="eqT">لوحة حالة المعدات</h3>
+    <div class="cols" id="eqStats"></div>
+    <div class="cols">
+      <div class="field"><label data-i="fEq">اسم المعدة</label><input id="fEq"></div>
+      <div class="field"><label data-i="fEqSt">الحالة</label>
+        <select id="fEqSt"><option value="working">تعمل</option><option value="idle">خاملة</option><option value="maint">صيانة</option></select></div>
+      <div class="field"><label>&nbsp;</label><button class="btn" onclick="addEq()" data-i="eqBtn">إضافة معدة</button></div>
+    </div>
+    <div class="list" id="eqList" style="margin-top:10px"></div>
+    <p class="note" data-i="note">في التشغيل الكامل: أجهزة GPS على المعدات بتحدّث الحالة وساعات الإخماد تلقائياً — هنا تحديث يدوي للتجربة.</p>
+  </div>
+</div>
+<script src="../../assets/app.js"></script>
+<script>
+const I = {
+ ar:{t:'حجز الشاحنات وتتبع المعدات',s:'كل عربية ليها ميعاد — وكل معدة حالتها باينة',bookT:'حجز وصول جديد',fDate:'التاريخ',fTime:'الساعة',fType:'النوع',fSup:'المورد / الشركة',bookBtn:'احجز الميعاد',listT:'حجوزات اليوم',eqT:'لوحة حالة المعدات',fEq:'اسم المعدة',fEqSt:'الحالة',eqBtn:'إضافة معدة',note:'في التشغيل الكامل: أجهزة GPS على المعدات بتحدّث الحالة وساعات الإخماد تلقائياً — هنا تحديث يدوي للتجربة.',t_concrete:'خرسانة',t_materials:'مواد',t_steel:'حديد',t_equipment:'معدة',st_working:'تعمل',st_idle:'خاملة',st_maint:'صيانة',arrived:'وصلت',pending:'في الانتظار',markArr:'تسجيل وصول',del:'حذف',empty:'لا توجد حجوزات اليوم.',eqEmpty:'لا توجد معدات مسجلة.',cycle:'تغيير الحالة',since:'منذ'},
+ en:{t:'Truck Booking & Equipment Tracking',s:'Every truck has a slot — every machine shows its status',bookT:'New Arrival Booking',fDate:'Date',fTime:'Time',fType:'Type',fSup:'Supplier / Company',bookBtn:'Book Slot',listT:"Today's Bookings",eqT:'Equipment Status Board',fEq:'Equipment name',fEqSt:'Status',eqBtn:'Add Equipment',note:'In full operation, GPS trackers on equipment update status and idle hours automatically — here it is manual for the trial.',t_concrete:'Concrete',t_materials:'Materials',t_steel:'Steel',t_equipment:'Equipment',st_working:'Working',st_idle:'Idle',st_maint:'Maintenance',arrived:'Arrived',pending:'Waiting',markArr:'Mark Arrived',del:'Delete',empty:'No bookings today.',eqEmpty:'No equipment registered.',cycle:'Change status',since:'since'}
+};
+const lang = Lang.apply(I);
+$('#fDate').value = todayISO();
+const BK='tb-bookings', EQ='tb-equipment';
+let bookings = Store.read(BK, [
+ {id:1, date:todayISO(), time:'07:30', type:'concrete', sup:'ReadyMix Co.', arrived:true},
+ {id:2, date:todayISO(), time:'10:00', type:'steel', sup:'Steel Supplier', arrived:false}
+]);
+let equip = Store.read(EQ, [
+ {id:1, name:'Tower Crane 1 — ونش برجي', st:'working', since:todayISO()},
+ {id:2, name:'Excavator CAT 320 — حفار', st:'idle', since:todayISO()},
+ {id:3, name:'Generator 200kVA — جينيريتور', st:'maint', since:todayISO()}
+]);
+function save(){ Store.write(BK, bookings); Store.write(EQ, equip); }
+function addBooking(){
+  const sup=$('#fSup').value.trim(); if(!sup) return;
+  bookings.push({id:Date.now(), date:$('#fDate').value||todayISO(), time:$('#fTime').value, type:$('#fType').value, sup, arrived:false});
+  save(); $('#fSup').value=''; render();
+}
+function markArr(id){ const b=bookings.find(x=>x.id===id); b.arrived=true; save(); render(); }
+function delB(id){ bookings=bookings.filter(x=>x.id!==id); save(); render(); }
+function addEq(){
+  const name=$('#fEq').value.trim(); if(!name) return;
+  equip.push({id:Date.now(), name, st:$('#fEqSt').value, since:todayISO()}); save(); $('#fEq').value=''; render();
+}
+function cycleEq(id){ const e=equip.find(x=>x.id===id); const order=['working','idle','maint']; e.st=order[(order.indexOf(e.st)+1)%3]; e.since=todayISO(); save(); render(); }
+function delEq(id){ equip=equip.filter(x=>x.id!==id); save(); render(); }
+function render(){
+  const t=todayISO();
+  const rows=bookings.filter(b=>b.date===t).sort((a,b)=>a.time.localeCompare(b.time));
+  $('#bookings').innerHTML = rows.length ? rows.map(b=>`<div class="item"><div class="rowb">
+    <span class="t">🕐 ${b.time}</span><span class="chip info">${I[lang]['t_'+b.type]}</span>
+    <span>${esc(b.sup)}</span><span class="chip ${b.arrived?'ok':'warn'}">${b.arrived?I[lang].arrived:I[lang].pending}</span>
+    <div class="spacer"></div>
+    ${b.arrived?'':`<button class="btn mini" onclick="markArr(${b.id})">${I[lang].markArr}</button>`}
+    <button class="btn mini danger" onclick="delB(${b.id})">${I[lang].del}</button></div></div>`).join('')
+    : `<p class="note">${I[lang].empty}</p>`;
+  const cnt = s => equip.filter(e=>e.st===s).length;
+  $('#eqStats').innerHTML = ['working','idle','maint'].map(s=>`<div class="stat"><b style="color:${s==='working'?'var(--ok)':s==='idle'?'var(--warn)':'var(--bad)'}">${cnt(s)}</b><span>${I[lang]['st_'+s]}</span></div>`).join('');
+  $('#eqList').innerHTML = equip.length ? equip.map(e=>`<div class="item"><div class="rowb">
+    <span class="t">${esc(e.name)}</span><span class="chip ${e.st==='working'?'ok':e.st==='idle'?'warn':'bad'}">${I[lang]['st_'+e.st]}</span>
+    <span class="m">${I[lang].since} ${e.since}</span><div class="spacer"></div>
+    <button class="btn mini" onclick="cycleEq(${e.id})">${I[lang].cycle}</button>
+    <button class="btn mini danger" onclick="delEq(${e.id})">${I[lang].del}</button></div></div>`).join('')
+    : `<p class="note">${I[lang].eqEmpty}</p>`;
+}
+render();
+</script>
+</body>
+</html>
