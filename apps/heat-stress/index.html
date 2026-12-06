@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الإجهاد الحراري — Heat Stress</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a26">
+<link rel="icon" href="icon-192.png"><link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="logo" href="../../"><span class="mark">IN</span><span>Innovo Egypt</span></a>
+  <div class="spacer"></div>
+  <button class="lang" id="langBtn" onclick="Lang.set(Lang.get()==='ar'?'en':'ar')">English</button>
+</div></header>
+<div class="wrap">
+  <div class="apphead"><div class="ic" style="background:#fb923c22;border:1px solid #fb923c55">🌡️</div>
+    <div><h1 data-i="t">تنبيه الإجهاد الحراري</h1><p data-i="s">من الحرارة والرطوبة — مستوى الخطر وجدول الراحة والمياه فوراً</p></div></div>
+
+  <div class="panel"><h3 data-i="inT">ظروف الجو الآن</h3>
+    <div class="cols">
+      <div class="field"><label data-i="fT">درجة الحرارة (°C)</label><input id="temp" type="number" step="any" value="38"></div>
+      <div class="field"><label data-i="fH">الرطوبة النسبية (%)</label><input id="hum" type="number" step="any" value="45"></div>
+      <div class="field"><label data-i="fW">شدة الشغل</label>
+        <select id="work"><option value="light">خفيف</option><option value="moderate" selected>متوسط</option><option value="heavy">شاق (صب / حدادة)</option></select></div>
+    </div>
+    <button class="btn primary" onclick="calc()" data-i="calc">قيّم الخطر</button>
+    <div id="out" style="margin-top:16px"></div>
+  </div>
+
+  <div class="panel"><h3 data-i="guideT">دليل مستويات الخطر</h3>
+    <table><tr><th data-i="gLvl">المستوى</th><th data-i="gHi">المؤشر الحراري</th><th data-i="gAct">الإجراء</th></tr>
+    <tr><td><span class="chip ok" data-i="l1">منخفض</span></td><td>&lt; 32°C</td><td data-i="a1">شغل عادي + مياه متاحة</td></tr>
+    <tr><td><span class="chip warn" data-i="l2">متوسط</span></td><td>32–39°C</td><td data-i="a2">راحة 10 دقائق كل ساعة + 0.5 لتر مياه/ساعة</td></tr>
+    <tr><td><span class="chip warn" data-i="l3">عالٍ</span></td><td>40–46°C</td><td data-i="a3">راحة 15–30 دقيقة كل ساعة + مراقبة الأعراض</td></tr>
+    <tr><td><span class="chip bad" data-i="l4">خطر شديد</span></td><td>&gt; 46°C</td><td data-i="a4">إيقاف الشغل الشاق — راحة 30+ دقيقة وظل ومياه بسكر وملح</td></tr></table>
+    <p class="note" data-i="note">الأرقام إرشادية مبسطة من إرشادات السلامة المهنية (مؤشر الحرارة Heat Index) — في التشغيل الكامل تصل القراءات من حساسات حرارة ورطوبة في الموقع وتنبيهات تلقائية للمشرفين.</p>
+  </div>
+</div>
+<script src="../../assets/app.js"></script>
+<script>
+const I = {
+ ar:{t:'تنبيه الإجهاد الحراري',s:'من الحرارة والرطوبة — مستوى الخطر وجدول الراحة والمياه فوراً',inT:'ظروف الجو الآن',fT:'درجة الحرارة (°C)',fH:'الرطوبة النسبية (%)',fW:'شدة الشغل',calc:'قيّم الخطر',guideT:'دليل مستويات الخطر',gLvl:'المستوى',gHi:'المؤشر الحراري',gAct:'الإجراء',l1:'منخفض',l2:'متوسط',l3:'عالٍ',l4:'خطر شديد',a1:'شغل عادي + مياه متاحة',a2:'راحة 10 دقائق كل ساعة + 0.5 لتر مياه/ساعة',a3:'راحة 15–30 دقيقة كل ساعة + مراقبة الأعراض',a4:'إيقاف الشغل الشاق — راحة 30+ دقيقة وظل ومياه بسكر وملح',note:'الأرقام إرشادية مبسطة من إرشادات السلامة المهنية (مؤشر الحرارة Heat Index) — في التشغيل الكامل تصل القراءات من حساسات حرارة ورطوبة في الموقع وتنبيهات تلقائية للمشرفين.',hi:'المؤشر الحراري (الإحساس الفعلي)',level:'مستوى الخطر',rest:'راحة كل ساعة',water:'مياه لكل عامل / ساعة',workAdj:'معامل الشغل الشاق أضاف',min:'دقيقة',liter:'لتر'},
+ en:{t:'Heat-Stress Early Warning',s:'From temperature and humidity — the risk level and rest/water schedule, instantly',inT:'Current Conditions',fT:'Temperature (°C)',fH:'Relative humidity (%)',fW:'Work intensity',calc:'Assess Risk',guideT:'Risk Level Guide',gLvl:'Level',gHi:'Heat index',gAct:'Action',l1:'Low',l2:'Moderate',l3:'High',l4:'Extreme',a1:'Normal work + water available',a2:'10 min rest every hour + 0.5 L water/hour',a3:'15–30 min rest every hour + watch for symptoms',a4:'Stop heavy work — 30+ min rest, shade, water with electrolytes',note:'Figures are a simplified guide based on occupational-safety heat-index guidance — in full operation, readings come from on-site temperature/humidity sensors with automatic supervisor alerts.',hi:'Heat index (feels like)',level:'Risk level',rest:'Rest every hour',water:'Water per worker / hour',workAdj:'heavy-work load added',min:'min',liter:'L'}
+};
+const lang = Lang.apply(I);
+// work select options localization
+const workOpts={ar:['خفيف','متوسط','شاق (صب / حدادة)'],en:['Light','Moderate','Heavy (pouring / steel)']};
+$all('#work option').forEach((o,i)=>o.textContent=workOpts[lang][i]);
+function heatIndexC(T, RH){
+  const F=T*9/5+32;
+  let HI=-42.379+2.04901523*F+10.14333127*RH-0.22475541*F*RH-0.00683783*F*F-0.05481717*RH*RH+0.00122874*F*F*RH+0.00085282*F*RH*RH-0.00000199*F*F*RH*RH;
+  if(RH<13 && F>=80 && F<=112) HI-=((13-RH)/4)*Math.sqrt((17-Math.abs(F-95))/17);
+  if(RH>85 && F>=80 && F<=87) HI+=((RH-85)/10)*((87-F)/5);
+  return (HI-32)*5/9;
+}
+function calc(){
+  const T=parseFloat($('#temp').value)||0, RH=Math.min(100,Math.max(0,parseFloat($('#hum').value)||0));
+  let hi=heatIndexC(T,RH);
+  const w=$('#work').value; const adj=w==='heavy'?2.5:w==='moderate'?1.2:0;
+  const eff=hi+adj;
+  let lvl, color, rest, water;
+  if(eff<32){ lvl=I[lang].l1; color='var(--ok)'; rest=0; water=0.25; }
+  else if(eff<40){ lvl=I[lang].l2; color='var(--warn)'; rest=10; water=0.5; }
+  else if(eff<=46){ lvl=I[lang].l3; color='#fb923c'; rest=20; water=0.75; }
+  else { lvl=I[lang].l4; color='var(--bad)'; rest=30; water=1; }
+  $('#out').innerHTML=`<div class="cols">
+    <div class="stat"><b>${eff.toFixed(1)}°C</b><span>${I[lang].hi}${adj?` (+${adj} ${I[lang].workAdj})`:''}</span></div>
+    <div class="stat"><b style="color:${color}">${lvl}</b><span>${I[lang].level}</span></div>
+    <div class="stat"><b>${rest} ${I[lang].min}</b><span>${I[lang].rest}</span></div>
+    <div class="stat"><b>${water} ${I[lang].liter}</b><span>${I[lang].water}</span></div></div>`;
+}
+calc();
+</script>
+</body>
+</html>
