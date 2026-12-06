@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة الخرسانة — Concrete Calculator</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a26">
+<link rel="icon" href="icon-192.png"><link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="logo" href="../../"><span class="mark">IN</span><span>Innovo Egypt</span></a>
+  <div class="spacer"></div>
+  <button class="lang" id="langBtn" onclick="Lang.set(Lang.get()==='ar'?'en':'ar')">English</button>
+</div></header>
+<div class="wrap">
+  <div class="apphead"><div class="ic" style="background:#a78bfa22;border:1px solid #a78bfa55">🚚</div>
+    <div><h1 data-i="t">حاسبة آخر عربية خرسانة</h1><p data-i="s">اطلب آخر عربية بالكمية الصح — من غير فائض يترمي</p></div></div>
+
+  <div class="panel"><h3 data-i="inT">بيانات الصبة</h3>
+    <div class="cols">
+      <div class="field"><label data-i="fTotal">إجمالي حجم العنصر (م3) — من اللوحات</label><input id="total" type="number" step="any" value="86"></div>
+      <div class="field"><label data-i="fCap">سعة العربية (م3)</label><input id="cap" type="number" step="any" value="8"></div>
+      <div class="field"><label data-i="fDone">اللي اتصب فعلاً لحد دلوقتي (م3)</label><input id="done" type="number" step="any" value="72"></div>
+      <div class="field"><label data-i="fFactor">معامل الزيادة الواقعي (%) — من سجل صباتك</label><input id="factor" type="number" step="any" value="2"></div>
+    </div>
+    <button class="btn primary" onclick="calc()" data-i="calc">احسب</button>
+    <div id="out" style="margin-top:16px"></div>
+  </div>
+
+  <div class="panel"><h3 data-i="logT">سجل الصبات السابقة — ابنِ معامل الزيادة من الواقع</h3>
+    <div class="cols">
+      <div class="field"><label data-i="fDesign">حجم التصميم (م3)</label><input id="dVol" type="number" step="any"></div>
+      <div class="field"><label data-i="fActual">اللي اتطلب فعلاً (م3)</label><input id="aVol" type="number" step="any"></div>
+      <div class="field"><label>&nbsp;</label><button class="btn" onclick="addLog()" data-i="addLog">إضافة للسجل</button></div>
+    </div>
+    <div class="list" id="log"></div>
+    <p class="note" id="avgNote"></p>
+  </div>
+</div>
+<script src="../../assets/app.js"></script>
+<script>
+const I = {
+ ar:{t:'حاسبة آخر عربية خرسانة',s:'اطلب آخر عربية بالكمية الصح — من غير فائض يترمي',inT:'بيانات الصبة',fTotal:'إجمالي حجم العنصر (م3) — من اللوحات',fCap:'سعة العربية (م3)',fDone:'اللي اتصب فعلاً لحد دلوقتي (م3)',fFactor:'معامل الزيادة الواقعي (%) — من سجل صباتك',calc:'احسب',logT:'سجل الصبات السابقة — ابنِ معامل الزيادة من الواقع',fDesign:'حجم التصميم (م3)',fActual:'اللي اتطلب فعلاً (م3)',addLog:'إضافة للسجل',need:'المتبقي الحقيقي المتوقع',lastTruck:'اطلب في آخر عربية',fullTrucks:'عربيات كاملة متبقية قبل الأخيرة',surplus:'فائض متوقع لو طلبت عربية كاملة أخيرة',del:'حذف',avg:'متوسط الزيادة الواقعية من السجل',useIt:'استخدمه كمعامل',empty:'السجل فاضي — سجّل صباتك السابقة عشان المعامل يبقى من أرقامك الحقيقية.'},
+ en:{t:'Last Concrete Truck Calculator',s:'Order the final truck at the right quantity — no surplus to dump',inT:'Pour Data',fTotal:'Total element volume (m³) — from drawings',fCap:'Truck capacity (m³)',fDone:'Actually poured so far (m³)',fFactor:'Real over-order factor (%) — from your pour history',calc:'Calculate',logT:'Previous Pours Log — build the factor from reality',fDesign:'Design volume (m³)',fActual:'Actually ordered (m³)',addLog:'Add to Log',need:'Expected true remaining',lastTruck:'Order on the last truck',fullTrucks:'full trucks remaining before the last',surplus:'expected surplus if you order a full last truck',del:'Delete',avg:'Average real over-order from the log',useIt:'Use as factor',empty:'Log is empty — record previous pours so the factor comes from your real numbers.'}
+};
+const lang = Lang.apply(I);
+const KEY='cc-log';
+let log = Store.read(KEY, []);
+function calc(){
+  const total=parseFloat($('#total').value)||0, cap=parseFloat($('#cap').value)||8,
+        done=parseFloat($('#done').value)||0, f=(parseFloat($('#factor').value)||0)/100;
+  const target = total*(1+f);
+  const remain = Math.max(0, target-done);
+  const full = Math.floor(remain/cap + 1e-9);
+  let last = remain - full*cap;
+  let fullTrucks = full;
+  if(last < 0.01){ last = cap; fullTrucks = Math.max(0, full-1); }
+  const surplusFull = cap - last;
+  $('#out').innerHTML = `<div class="cols">
+    <div class="stat"><b>${remain.toFixed(1)} m³</b><span>${I[lang].need}</span></div>
+    <div class="stat"><b>${fullTrucks}</b><span>${I[lang].fullTrucks}</span></div>
+    <div class="stat"><b style="color:var(--accent)">${last.toFixed(1)} m³</b><span>${I[lang].lastTruck}</span></div>
+    <div class="stat"><b style="color:var(--ok)">${surplusFull.toFixed(1)} m³</b><span>${I[lang].surplus}</span></div></div>`;
+}
+function addLog(){
+  const d=parseFloat($('#dVol').value), a=parseFloat($('#aVol').value);
+  if(!(d>0)||!(a>0)) return;
+  log.unshift({id:Date.now(), d, a}); Store.write(KEY, log); $('#dVol').value=''; $('#aVol').value=''; renderLog();
+}
+function delLog(id){ log=log.filter(x=>x.id!==id); Store.write(KEY, log); renderLog(); }
+function renderLog(){
+  $('#log').innerHTML = log.length ? log.map(x=>`<div class="item"><div class="rowb"><span class="t">${x.d} → ${x.a} m³</span><span class="chip info">+${(((x.a-x.d)/x.d)*100).toFixed(1)}%</span><div class="spacer"></div><button class="btn mini danger" onclick="delLog(${x.id})">${I[lang].del}</button></div></div>`).join('') : `<p class="note">${I[lang].empty}</p>`;
+  if(log.length){
+    const avg = log.reduce((s,x)=>s+(x.a-x.d)/x.d,0)/log.length*100;
+    $('#avgNote').innerHTML = `${I[lang].avg}: <b>${avg.toFixed(1)}%</b> — <a href="#" onclick="$('#factor').value=${avg.toFixed(1)};calc();return false">${I[lang].useIt}</a>`;
+  } else $('#avgNote').textContent='';
+}
+calc(); renderLog();
+</script>
+</body>
+</html>
