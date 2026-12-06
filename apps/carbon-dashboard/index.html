@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بصمة الكربون — Carbon Dashboard</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a26">
+<link rel="icon" href="icon-192.png"><link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="logo" href="../../"><span class="mark">IN</span><span>Innovo Egypt</span></a>
+  <div class="spacer"></div>
+  <button class="lang" id="langBtn" onclick="Lang.set(Lang.get()==='ar'?'en':'ar')">English</button>
+</div></header>
+<div class="wrap">
+  <div class="apphead"><div class="ic" style="background:#4ade8022;border:1px solid #4ade8055">🌱</div>
+    <div><h1 data-i="t">لوحة بصمة الكربون للمشروع</h1><p data-i="s">انبعاثات الخرسانة والحديد والوقود والنقل — شهر بشهر</p></div></div>
+
+  <div class="panel"><h3 data-i="inT">استهلاك الشهر</h3>
+    <div class="cols">
+      <div class="field"><label data-i="fMonth">الشهر</label><input id="month" type="month"></div>
+      <div class="field"><label data-i="fConc">خرسانة (م3)</label><input id="conc" type="number" step="any" value="1200"></div>
+      <div class="field"><label data-i="fSteel">حديد تسليح (طن)</label><input id="steel" type="number" step="any" value="95"></div>
+      <div class="field"><label data-i="fDiesel">ديزل (لتر)</label><input id="diesel" type="number" step="any" value="8500"></div>
+      <div class="field"><label data-i="fTrans">نقل مواد (طن × كم)</label><input id="trans" type="number" step="any" value="42000"></div>
+    </div>
+    <button class="btn primary" onclick="addMonth()" data-i="addBtn">حفظ وحساب البصمة</button>
+    <div id="out" style="margin-top:14px"></div>
+  </div>
+
+  <div class="panel"><h3 data-i="chartT">البصمة الشهرية (طن CO₂e)</h3>
+    <canvas class="chart" id="chart" width="900" height="300"></canvas>
+    <div class="list" id="list" style="margin-top:12px"></div>
+    <p class="note" data-i="note">معاملات انبعاث إرشادية: خرسانة 0.135 طن/م3 — حديد 1.85 طن/طن — ديزل 2.68 كجم/لتر — نقل 0.09 كجم/طن·كم. تُراجع المعاملات عند الاعتماد الرسمي للتقارير.</p>
+  </div>
+</div>
+<script src="../../assets/app.js"></script>
+<script>
+const I = {
+ ar:{t:'لوحة بصمة الكربون للمشروع',s:'انبعاثات الخرسانة والحديد والوقود والنقل — شهر بشهر',inT:'استهلاك الشهر',fMonth:'الشهر',fConc:'خرسانة (م3)',fSteel:'حديد تسليح (طن)',fDiesel:'ديزل (لتر)',fTrans:'نقل مواد (طن × كم)',addBtn:'حفظ وحساب البصمة',chartT:'البصمة الشهرية (طن CO₂e)',note:'معاملات انبعاث إرشادية: خرسانة 0.135 طن/م3 — حديد 1.85 طن/طن — ديزل 2.68 كجم/لتر — نقل 0.09 كجم/طن·كم. تُراجع المعاملات عند الاعتماد الرسمي للتقارير.',total:'إجمالي بصمة المشروع',thisMonth:'بصمة هذا الشهر',conc:'خرسانة',steel:'حديد',diesel:'ديزل',trans:'نقل',del:'حذف',empty:'لا توجد شهور مسجلة بعد.'},
+ en:{t:'Project Carbon Dashboard',s:'Emissions from concrete, steel, fuel and transport — month by month',inT:"This Month's Consumption",fMonth:'Month',fConc:'Concrete (m³)',fSteel:'Rebar steel (t)',fDiesel:'Diesel (litres)',fTrans:'Material transport (t × km)',addBtn:'Save & Calculate Footprint',chartT:'Monthly Footprint (t CO₂e)',note:'Indicative emission factors: concrete 0.135 t/m³ — steel 1.85 t/t — diesel 2.68 kg/L — transport 0.09 kg/t·km. Factors to be verified before formal reporting.',total:'Total project footprint',thisMonth:"This month's footprint",conc:'Concrete',steel:'Steel',diesel:'Diesel',trans:'Transport',del:'Delete',empty:'No months recorded yet.'}
+};
+const lang = Lang.apply(I);
+$('#month').value = new Date().toISOString().slice(0,7);
+const F = {conc:0.135, steel:1.85, diesel:0.00268, trans:0.00009};
+const KEY='cb-months';
+let months = Store.read(KEY, []);
+function calcRow(m){ return {conc:m.conc*F.conc, steel:m.steel*F.steel, diesel:m.diesel*F.diesel, trans:m.trans*F.trans}; }
+function rowTotal(m){ const r=calcRow(m); return r.conc+r.steel+r.diesel+r.trans; }
+function addMonth(){
+  const m={id:Date.now(), month:$('#month').value, conc:parseFloat($('#conc').value)||0, steel:parseFloat($('#steel').value)||0, diesel:parseFloat($('#diesel').value)||0, trans:parseFloat($('#trans').value)||0};
+  months = months.filter(x=>x.month!==m.month); months.push(m); months.sort((a,b)=>a.month.localeCompare(b.month));
+  Store.write(KEY, months); render(m);
+}
+function delMonth(id){ months=months.filter(x=>x.id!==id); Store.write(KEY, months); render(); }
+function render(last){
+  const grand = months.reduce((s,m)=>s+rowTotal(m),0);
+  if(last){
+    const r=calcRow(last);
+    $('#out').innerHTML=`<div class="cols">
+      <div class="stat"><b>${rowTotal(last).toFixed(1)} t</b><span>${I[lang].thisMonth}</span></div>
+      <div class="stat"><b>${r.conc.toFixed(1)} t</b><span>${I[lang].conc}</span></div>
+      <div class="stat"><b>${r.steel.toFixed(1)} t</b><span>${I[lang].steel}</span></div>
+      <div class="stat"><b>${r.diesel.toFixed(1)} t</b><span>${I[lang].diesel}</span></div>
+      <div class="stat"><b>${r.trans.toFixed(1)} t</b><span>${I[lang].trans}</span></div>
+      <div class="stat"><b style="color:var(--accent)">${grand.toFixed(1)} t CO₂e</b><span>${I[lang].total}</span></div></div>`;
+  }
+  $('#list').innerHTML = months.length ? months.map(m=>`<div class="item"><div class="rowb">
+    <span class="t">📅 ${m.month}</span><span class="chip info">${rowTotal(m).toFixed(1)} t CO₂e</span>
+    <span class="m">${I[lang].conc} ${m.conc} • ${I[lang].steel} ${m.steel} • ${I[lang].diesel} ${m.diesel}</span>
+    <div class="spacer"></div><button class="btn mini danger" onclick="delMonth(${m.id})">${I[lang].del}</button></div></div>`).join('')
+    : `<p class="note">${I[lang].empty}</p>`;
+  const c=$('#chart'), ctx=c.getContext('2d'), W=c.width, H=c.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='#23425c'; ctx.beginPath(); ctx.moveTo(34,H-30); ctx.lineTo(W-10,H-30); ctx.stroke();
+  if(!months.length) return;
+  const max=Math.max(...months.map(rowTotal))*1.15, n=months.length, gap=(W-60)/n, bw=Math.min(64, gap*0.55);
+  const cols={conc:'#38bdf8', steel:'#f59e0b', diesel:'#f87171', trans:'#4ade80'};
+  months.forEach((m,i)=>{
+    const r=calcRow(m), cx=44+i*gap+gap/2; let y=H-30;
+    for(const k of ['conc','steel','diesel','trans']){ const h=(r[k]/max)*(H-70); ctx.fillStyle=cols[k]; ctx.fillRect(cx-bw/2, y-h, bw, h); y-=h; }
+    ctx.fillStyle='#9db6c7'; ctx.font='12px Tahoma'; ctx.textAlign='center';
+    ctx.fillText(m.month, cx, H-12); ctx.fillText(rowTotal(m).toFixed(0)+'t', cx, y-8);
+  });
+}
+render();
+</script>
+</body>
+</html>
