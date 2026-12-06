@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كاميرات السلامة الذكية — AI Safety Cameras</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a26">
+<link rel="icon" href="icon-192.png"><link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="logo" href="../../"><span class="mark">IN</span><span>Innovo Egypt</span></a>
+  <div class="spacer"></div>
+  <button class="lang" id="langBtn" onclick="Lang.set(Lang.get()==='ar'?'en':'ar')">English</button>
+</div></header>
+<div class="wrap">
+  <div class="apphead"><div class="ic" style="background:#f8717122;border:1px solid #f8717155">🦺</div>
+    <div><h1 data-i="t">كاميرات السلامة الذكية</h1><p data-i="s">كاميرات الموقع الحالية + تحليل ذكي = تنبيه قبل الحادث</p></div></div>
+
+  <div class="cols" id="stats"></div>
+
+  <div class="panel"><h3 data-i="feedT">سجل التنبيهات</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn" onclick="simulate()" data-i="sim">محاكاة رصد كاميرا (تجربة)</button>
+    </div>
+    <div class="list" id="feed"></div>
+  </div>
+
+  <div class="panel"><h3 data-i="repT">إبلاغ يدوي عن خطر</h3>
+    <div class="cols">
+      <div class="field"><label data-i="fType">نوع الخطر</label>
+        <select id="fType"><option value="no_helmet">بدون خوذة</option><option value="no_vest">بدون سترة</option><option value="edge">اقتراب من حافة</option><option value="lifting">منطقة رفع أثقال</option><option value="other">أخرى</option></select></div>
+      <div class="field"><label data-i="fZone">المنطقة / الكاميرا</label><input id="fZone" placeholder="CAM 3 — Tower B"></div>
+    </div>
+    <button class="btn primary" onclick="report()" data-i="repBtn">إرسال الإبلاغ</button>
+    <p class="note" data-i="note">في التشغيل الكامل: نماذج الرؤية الحاسوبية بتحلل بث الكاميرات الموجودة وترسل التنبيهات دي تلقائياً لمشرف السلامة — هنا محاكاة وإبلاغ يدوي للتجربة.</p>
+  </div>
+</div>
+<script src="../../assets/app.js"></script>
+<script>
+const I = {
+ ar:{t:'كاميرات السلامة الذكية',s:'كاميرات الموقع الحالية + تحليل ذكي = تنبيه قبل الحادث',feedT:'سجل التنبيهات',sim:'محاكاة رصد كاميرا (تجربة)',repT:'إبلاغ يدوي عن خطر',fType:'نوع الخطر',fZone:'المنطقة / الكاميرا',repBtn:'إرسال الإبلاغ',note:'في التشغيل الكامل: نماذج الرؤية الحاسوبية بتحلل بث الكاميرات الموجودة وترسل التنبيهات دي تلقائياً لمشرف السلامة — هنا محاكاة وإبلاغ يدوي للتجربة.',k_no_helmet:'عامل بدون خوذة',k_no_vest:'عامل بدون سترة عاكسة',k_edge:'اقتراب خطير من حافة',k_lifting:'وجود شخص في منطقة رفع',k_other:'خطر مُبلّغ',open:'تنبيهات مفتوحة',resolved:'تم التعامل معها',today:'تنبيهات اليوم',ack:'استلام',resolve:'إغلاق بعد التعامل',st_open:'مفتوح',st_ack:'تم الاستلام',st_res:'مغلق',ai:'رصد ذكي',manual:'إبلاغ يدوي',empty:'لا توجد تنبيهات — الموقع آمن.'},
+ en:{t:'AI Safety Cameras',s:"Today's site cameras + AI analysis = an alert before the accident",feedT:'Alert Log',sim:'Simulate a Camera Detection (trial)',repT:'Report a Hazard Manually',fType:'Hazard type',fZone:'Zone / Camera',repBtn:'Send Report',note:'In full operation, computer-vision models analyse the existing camera feeds and send these alerts automatically to the safety supervisor — here it is simulation plus manual reporting for the trial.',k_no_helmet:'Worker without helmet',k_no_vest:'Worker without hi-vis vest',k_edge:'Dangerous edge proximity',k_lifting:'Person inside lifting zone',k_other:'Reported hazard',open:'open alerts',resolved:'handled',today:"today's alerts",ack:'Acknowledge',resolve:'Close as handled',st_open:'OPEN',st_ack:'ACKED',st_res:'CLOSED',ai:'AI detection',manual:'Manual report',empty:'No alerts — site is safe.'}
+};
+const lang = Lang.apply(I);
+const KEY='sa-alerts';
+let alerts = Store.read(KEY, [
+ {id:1, kind:'no_helmet', zone:'CAM 2 — Tower A, L5', ts:Date.now()-42*60000, src:'ai', st:'open'},
+ {id:2, kind:'edge', zone:'CAM 5 — Slab edge, Zone C', ts:Date.now()-95*60000, src:'ai', st:'ack'},
+ {id:3, kind:'no_vest', zone:'CAM 1 — Main gate', ts:Date.now()-180*60000, src:'ai', st:'res'}
+]);
+function save(){ Store.write(KEY, alerts); }
+function timeStr(ts){ const d=new Date(ts); return d.toLocaleTimeString(lang==='ar'?'ar-EG':'en-GB',{hour:'2-digit',minute:'2-digit'}); }
+function simulate(){
+  const kinds=['no_helmet','no_vest','edge','lifting'];
+  const zones=['CAM 1 — Main gate','CAM 2 — Tower A, L5','CAM 3 — Tower B, L2','CAM 4 — Storage yard','CAM 5 — Slab edge, Zone C','CAM 6 — Crane base'];
+  alerts.unshift({id:Date.now(), kind:kinds[Math.floor(Math.random()*kinds.length)], zone:zones[Math.floor(Math.random()*zones.length)], ts:Date.now(), src:'ai', st:'open'});
+  save(); render();
+}
+function report(){
+  alerts.unshift({id:Date.now(), kind:$('#fType').value, zone:$('#fZone').value.trim()||'—', ts:Date.now(), src:'manual', st:'open'});
+  save(); $('#fZone').value=''; render();
+}
+function setSt(id, st){ const a=alerts.find(x=>x.id===id); a.st=st; save(); render(); }
+function render(){
+  const todayCount = alerts.filter(a=>new Date(a.ts).toDateString()===new Date().toDateString()).length;
+  $('#stats').innerHTML =
+   `<div class="stat"><b style="color:var(--bad)">${alerts.filter(a=>a.st==='open').length}</b><span>${I[lang].open}</span></div>
+    <div class="stat"><b style="color:var(--ok)">${alerts.filter(a=>a.st==='res').length}</b><span>${I[lang].resolved}</span></div>
+    <div class="stat"><b>${todayCount}</b><span>${I[lang].today}</span></div>`;
+  $('#feed').innerHTML = alerts.length ? alerts.map(a=>`<div class="item"><div class="rowb">
+    <span class="t">${I[lang]['k_'+a.kind]}</span>
+    <span class="chip ${a.st==='open'?'bad':a.st==='ack'?'warn':'ok'}">${I[lang]['st_'+a.st]}</span>
+    <span class="chip info">${a.src==='ai'?I[lang].ai:I[lang].manual}</span></div>
+    <div class="m">📍 ${esc(a.zone)} • 🕐 ${timeStr(a.ts)}</div>
+    ${a.st!=='res'?`<div class="rowb" style="margin-top:6px">
+      ${a.st==='open'?`<button class="btn mini" onclick="setSt(${a.id},'ack')">${I[lang].ack}</button>`:''}
+      <button class="btn mini" onclick="setSt(${a.id},'res')">${I[lang].resolve}</button></div>`:''}
+   </div>`).join('') : `<p class="note">${I[lang].empty}</p>`;
+}
+render();
+</script>
+</body>
+</html>
