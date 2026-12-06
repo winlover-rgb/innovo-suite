@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Innovo Ideas Suite — حزمة أفكار Innovo</title>
+<meta name="description" content="Ten working PWA prototypes for the Innovo Egypt employee ideas programme — waste reduction, site efficiency, safety and sustainability.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c1a26">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="logo" href="./"><span class="mark">IN</span><span>Innovo Egypt<small data-i="tagline">برنامج أفكار الموظفين — نماذج عاملة</small></span></a>
+  <div class="spacer"></div>
+  <a class="btn ghost" href="#about" data-i="aboutBtn">الشرح</a>
+  <button class="lang" id="langBtn" onclick="Lang.set(Lang.get()==='ar'?'en':'ar')">English</button>
+</div></header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1 data-i="heroT">10 أفكار تصنع <span class="hl">فرقاً حقيقياً</span> في مواقعنا</h1>
+    <p data-i="heroP">كل فكرة من أفكار برنامج تحسين طريقة الشغل اتبنت هنا كنموذج تفاعلي شغّال (PWA) تقدر تفتحه من الموبايل وتجرّبه فوراً — تقليل هدر، إدارة موقع أكفأ، سلامة أقوى، واستدامة حقيقية.</p>
+    <div class="badges">
+      <span class="badge" data-i="b1"><b>10</b> تطبيقات عاملة</span>
+      <span class="badge" data-i="b2">تعمل <b>بدون إنترنت</b> بعد أول فتح</span>
+      <span class="badge" data-i="b3">آخر موعد للتقديم: <b>8 ديسمبر 2026</b></span>
+    </div>
+  </div>
+
+  <div class="grid" id="apps"></div>
+
+  <div class="section" id="about">
+    <h2 data-i="aboutT">الشرح — ليه الأفكار دي؟</h2>
+    <p class="sub" data-i="aboutP">أغلب الأفكار القيّمة بتبدأ من تحديات بنقابلها في شغلنا اليومي. العرض التقديمي الكامل (عربي وإنجليزي) بيشرح لكل فكرة: المشكلة من الواقع، والحل العملي، والأثر المتوقع. حمّله من هنا، وجرّب النموذج الشغّال لكل فكرة من البطاقات اللي فوق.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <a class="btn primary" href="decks/innovo-ten-ideas.pptx" download data-i="deckAr">⬇ العرض التقديمي — عربي (PPTX)</a>
+      <a class="btn" href="decks/innovo-ten-ideas-en.pptx" download data-i="deckEn">⬇ Presentation — English (PPTX)</a>
+    </div>
+    <div class="panel" style="margin-top:18px">
+      <h3 data-i="howT">إزاي تجرّب؟</h3>
+      <p class="note" data-i="howP">افتح أي تطبيق من البطاقات، جرّب بإدخال بيانات حقيقية من موقعك — البيانات بتتحفظ على جهازك نفسه (Local Storage) كنسخة تجريبية، وكل تطبيق جاهز يتربط بقاعدة بيانات مركزية لاحقاً عشان البيانات تبقى مشتركة بين المواقع والفرق. من الموبايل تقدر تضيف أي تطبيق للشاشة الرئيسية من قائمة المتصفح «Add to Home Screen» وهيشتغل زي أي أبلكيشن.</p>
+    </div>
+  </div>
+</div>
+
+<footer><div class="row">
+  <span data-i="foot">حزمة أفكار Innovo Egypt — نماذج أولية تفاعلية لبرنامج تحسين طريقة الشغل 2026</span>
+  <div class="spacer"></div>
+  <span>Innovo Egypt • Ideas Programme</span>
+</div></footer>
+
+<script src="assets/app.js"></script>
+<script>
+const APPS = [
+ {slug:'materials-bank', ic:'🧱', color:'#f59e0b', cat:{ar:'تقليل الهدر',en:'Waste Reduction'},
+  name:{ar:'بنك المواد بين المواقع',en:'Inter-Site Materials Bank'},
+  d:{ar:'بواقي الحديد والخشب والطوب في موقع بتتباع خردة أو تترمي، وموقع تاني بيشتري نفس الخامة جديد.',en:'Surplus rebar, timber and bricks on one site get scrapped while another site buys the same material new.'},
+  imp:{ar:'تدوير الفائض داخلياً قبل أي شراء جديد',en:'Internal reuse of surplus before any new purchase'}},
+ {slug:'cutting-optimizer', ic:'✂️', color:'#38bdf8', cat:{ar:'تقليل الهدر',en:'Waste Reduction'},
+  name:{ar:'تحسين قص الحديد والخشب',en:'Cutting Optimization'},
+  d:{ar:'القص العشوائي بيطلع قصاصات 8–10% من الخامة. الخوارزمية بترتّب القص على الأطوال المتاحة.',en:'Random cutting wastes 8–10% of material. The algorithm nests cuts on available stock lengths.'},
+  imp:{ar:'خفض القصاصات إلى 2–3%',en:'Offcuts down from 8–10% to 2–3%'}},
+ {slug:'concrete-calculator', ic:'🚚', color:'#a78bfa', cat:{ar:'تقليل الهدر',en:'Waste Reduction'},
+  name:{ar:'حاسبة آخر عربية خرسانة',en:'Last Concrete Truck Calculator'},
+  d:{ar:'فائض الخرسانة في آخر الصبة من أكبر بنود الهدر الصامت. الحاسبة بتتنبأ بالكمية الحقيقية من سجل الصبات.',en:'Concrete over-ordering on the last truck is silent waste. The calculator predicts the true pour quantity.'},
+  imp:{ar:'آخر عربية بالكمية الصح — فائض شبه صفر',en:'Right-sized final truck — near-zero surplus'}},
+ {slug:'drone-progress', ic:'🚁', color:'#38bdf8', cat:{ar:'إدارة الموقع',en:'Site Efficiency'},
+  name:{ar:'متابعة الإنجاز بالدرون',en:'Drone Progress Tracking'},
+  d:{ar:'نسب الإنجاز بالتقدير بتخفي الانحراف لحد ما يكبر. قارن المخطط بالفعلي لكل نشاط وشوف الانحراف بدري.',en:'Estimated progress hides deviation until it grows. Compare planned vs actual per activity, early.'},
+  imp:{ar:'نسبة إنجاز حقيقية وكشف انحراف مبكر',en:'True progress % and early deviation alerts'}},
+ {slug:'truck-booking', ic:'🚛', color:'#34d399', cat:{ar:'إدارة الموقع',en:'Site Efficiency'},
+  name:{ar:'حجز الشاحنات وتتبع المعدات',en:'Truck Booking & Equipment'},
+  d:{ar:'طوابير العربيات عند البوابة ومعدات واقفة بتحرق ديزل. مواعيد محجوزة ولوحة حالة للمعدات.',en:'Gate queues and idle machines burning diesel. Booked arrival slots and a live equipment board.'},
+  imp:{ar:'لا طوابير — ووقود إخماد أقل',en:'No queues — less idle fuel burn'}},
+ {slug:'safety-ai', ic:'🦺', color:'#f87171', cat:{ar:'أمن وسلامة',en:'Safety & Security'},
+  name:{ar:'كاميرات السلامة الذكية',en:'AI Safety Cameras'},
+  d:{ar:'كاميرات الموقع موجودة أصلاً. نموذج سجل تنبيهات: عامل بدون خوذة، اقتراب من حافة — وتنبيه فوري للمشرف.',en:'Site cameras already exist. An alert-log model: no helmet, edge proximity — instant supervisor alerts.'},
+  imp:{ar:'منع الحادث قبل وقوعه',en:'Prevent the accident before it happens'}},
+ {slug:'qr-inspection', ic:'📋', color:'#fbbf24', cat:{ar:'أمن وسلامة',en:'Safety & Security'},
+  name:{ar:'تفتيش السقالات والرافعات بـ QR',en:'QR Scaffold & Crane Inspections'},
+  d:{ar:'أغلب حوادث السقالات سببها تفتيش فايت. سجل رقمي لكل سقالة ورافعة بتنبيه قبل انتهاء الصلاحية.',en:'Most scaffold accidents trace to a missed inspection. A digital register with expiry alerts.'},
+  imp:{ar:'صفر تفتيش فايت',en:'Zero missed inspections'}},
+ {slug:'heat-stress', ic:'🌡️', color:'#fb923c', cat:{ar:'أمن وسلامة',en:'Safety & Security'},
+  name:{ar:'تنبيه الإجهاد الحراري',en:'Heat-Stress Early Warning'},
+  d:{ar:'ضربات الشمس في صيف مصر متكررة وقابلة للمنع. من الحرارة والرطوبة يطلع مستوى الخطر وجدول الراحة والمياه.',en:'Heat stroke is common and preventable. Temperature + humidity give the risk level and rest/water schedule.'},
+  imp:{ar:'حماية العمال في الصيف',en:'Protect crews through summer'}},
+ {slug:'solar-calculator', ic:'☀️', color:'#facc15', cat:{ar:'استدامة',en:'Sustainability'},
+  name:{ar:'حاسبة الطاقة الشمسية للكرفانات',en:'Solar Calculator for Site Cabins'},
+  d:{ar:'الجينيريتور والديزل حمل ثابت على كل موقع. احسب الأحمال ويطلع لك عدد الألواح والبطاريات وفترة الاسترداد.',en:'Generators and diesel are a constant site cost. Enter loads — get panels, batteries and payback period.'},
+  imp:{ar:'توفير ديزل واسترداد في شهور',en:'Diesel savings, payback in months'}},
+ {slug:'carbon-dashboard', ic:'🌱', color:'#4ade80', cat:{ar:'استدامة',en:'Sustainability'},
+  name:{ar:'لوحة بصمة الكربون للمشروع',en:'Project Carbon Dashboard'},
+  d:{ar:'المطورون الكبار بقوا يطلبوا بصمة الكربون في المناقصات. احسب انبعاثات الخرسانة والحديد والنقل شهرياً.',en:'Major developers now ask for carbon footprints in tenders. Track concrete, steel and transport emissions.'},
+  imp:{ar:'ميزة تنافسية في المناقصات الخضراء',en:'Competitive edge in green tenders'}}
+];
+const I = {
+ ar:{tagline:'برنامج أفكار الموظفين — نماذج عاملة',aboutBtn:'الشرح',heroT:'10 أفكار تصنع <span class="hl">فرقاً حقيقياً</span> في مواقعنا',heroP:'كل فكرة من أفكار برنامج تحسين طريقة الشغل اتبنت هنا كنموذج تفاعلي شغّال (PWA) تقدر تفتحه من الموبايل وتجرّبه فوراً — تقليل هدر، إدارة موقع أكفأ، سلامة أقوى، واستدامة حقيقية.',b1:'<b>10</b> تطبيقات عاملة',b2:'تعمل <b>بدون إنترنت</b> بعد أول فتح',b3:'آخر موعد للتقديم: <b>8 ديسمبر 2026</b>',aboutT:'الشرح — ليه الأفكار دي؟',aboutP:'أغلب الأفكار القيّمة بتبدأ من تحديات بنقابلها في شغلنا اليومي. العرض التقديمي الكامل (عربي وإنجليزي) بيشرح لكل فكرة: المشكلة من الواقع، والحل العملي، والأثر المتوقع. حمّله من هنا، وجرّب النموذج الشغّال لكل فكرة من البطاقات اللي فوق.',deckAr:'⬇ العرض التقديمي — عربي (PPTX)',deckEn:'⬇ Presentation — English (PPTX)',howT:'إزاي تجرّب؟',howP:'افتح أي تطبيق من البطاقات، جرّب بإدخال بيانات حقيقية من موقعك — البيانات بتتحفظ على جهازك نفسه (Local Storage) كنسخة تجريبية، وكل تطبيق جاهز يتربط بقاعدة بيانات مركزية لاحقاً عشان البيانات تبقى مشتركة بين المواقع والفرق. من الموبايل تقدر تضيف أي تطبيق للشاشة الرئيسية من قائمة المتصفح «Add to Home Screen» وهيشتغل زي أي أبلكيشن.',foot:'حزمة أفكار Innovo Egypt — نماذج أولية تفاعلية لبرنامج تحسين طريقة الشغل 2026',try:'جرّب التطبيق ←',imp:'الأثر:'},
+ en:{tagline:'Employee Ideas Programme — Working Prototypes',aboutBtn:'The Story',heroT:'10 Ideas That Make a <span class="hl">Real Difference</span> on Our Sites',heroP:'Every idea in the workplace-improvement programme is built here as a working interactive prototype (PWA) you can open on your phone and try right away — less waste, smarter site management, stronger safety, real sustainability.',b1:'<b>10</b> working apps',b2:'Works <b>offline</b> after first open',b3:'Submission deadline: <b>December 8, 2026</b>',aboutT:'The Story — Why These Ideas?',aboutP:'The most valuable ideas start with the challenges we face in our daily work. The full presentation (Arabic & English) explains each idea: the real-world problem, the practical solution, and the expected impact. Download it here — and try the working prototype of each idea from the cards above.',deckAr:'⬇ Presentation — Arabic (PPTX)',deckEn:'⬇ Presentation — English (PPTX)',howT:'How to try?',howP:'Open any app from the cards and try it with real data from your site — data is saved on your own device (local storage) for this prototype round, and every app is ready to connect to a central database later so data is shared across sites and teams. On your phone, use the browser menu “Add to Home Screen” and each app runs like a native application.',foot:'Innovo Egypt Ideas Suite — interactive prototypes for the 2026 workplace-improvement programme',try:'Try the app →',imp:'Impact:'}
+};
+const lang = Lang.apply(I);
+$('#apps').innerHTML = APPS.map(a=>`
+ <div class="card">
+   <div class="ic" style="background:${a.color}22;border:1px solid ${a.color}55">${a.ic}</div>
+   <span class="cat">${a.cat[lang]}</span>
+   <h3>${a.name[lang]}</h3>
+   <p>${a.d[lang]}</p>
+   <p class="impact"><b>${I[lang].imp}</b> ${a.imp[lang]}</p>
+   <div class="actions"><a class="btn primary" href="apps/${a.slug}/">${I[lang].try}</a></div>
+ </div>`).join('');
+</script>
+</body>
+</html>
