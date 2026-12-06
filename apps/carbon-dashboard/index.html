@@ -45,14 +45,19 @@ $('#month').value = new Date().toISOString().slice(0,7);
 const F = {conc:0.135, steel:1.85, diesel:0.00268, trans:0.00009};
 const KEY='cb-months';
 let months = Store.read(KEY, []);
+SyncStore.load('carbon-dashboard','months',KEY,[]).then(x=>{ months=x; render(); });
 function calcRow(m){ return {conc:m.conc*F.conc, steel:m.steel*F.steel, diesel:m.diesel*F.diesel, trans:m.trans*F.trans}; }
 function rowTotal(m){ const r=calcRow(m); return r.conc+r.steel+r.diesel+r.trans; }
-function addMonth(){
-  const m={id:Date.now(), month:$('#month').value, conc:parseFloat($('#conc').value)||0, steel:parseFloat($('#steel').value)||0, diesel:parseFloat($('#diesel').value)||0, trans:parseFloat($('#trans').value)||0};
-  months = months.filter(x=>x.month!==m.month); months.push(m); months.sort((a,b)=>a.month.localeCompare(b.month));
+async function addMonth(){
+  const m={month:$('#month').value, conc:parseFloat($('#conc').value)||0, steel:parseFloat($('#steel').value)||0, diesel:parseFloat($('#diesel').value)||0, trans:parseFloat($('#trans').value)||0};
+  months = months.filter(x=>x.month!==m.month);
+  try{ const saved=await SyncStore.create('carbon-dashboard','months',m); months.push({...m, id:saved.id}); }
+  catch(e){ months.push({id:Date.now(), ...m}); }
+  months.sort((a,b)=>a.month.localeCompare(b.month));
   Store.write(KEY, months); render(m);
 }
-function delMonth(id){ months=months.filter(x=>x.id!==id); Store.write(KEY, months); render(); }
+async function delMonth(id){ months=months.filter(x=>x.id!==id); Store.write(KEY, months); render();
+  try{ await SyncStore.remove('carbon-dashboard','months',id); }catch(e){} }
 function render(last){
   const grand = months.reduce((s,m)=>s+rowTotal(m),0);
   if(last){
