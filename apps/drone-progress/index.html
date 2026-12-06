@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متابعة الإنجاز — Progress Tracking</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a26">
+<link rel="icon" href="icon-192.png"><link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="logo" href="../../"><span class="mark">IN</span><span>Innovo Egypt</span></a>
+  <div class="spacer"></div>
+  <button class="lang" id="langBtn" onclick="Lang.set(Lang.get()==='ar'?'en':'ar')">English</button>
+</div></header>
+<div class="wrap">
+  <div class="apphead"><div class="ic" style="background:#38bdf822;border:1px solid #38bdf855">🚁</div>
+    <div><h1 data-i="t">متابعة الإنجاز بالدرون</h1><p data-i="s">مخطط × فعلي لكل نشاط — الانحراف بيبان بدري قبل ما يكبر</p></div></div>
+
+  <div class="cols" id="stats"></div>
+  <div class="panel"><h3 data-i="chartT">المخطط مقابل الفعلي</h3><canvas class="chart" id="chart" width="900" height="340"></canvas>
+    <div class="legend"><span data-i="lgP">■ المخطط (أزرق)</span><span data-i="lgA">■ الفعلي (برتقالي)</span></div></div>
+
+  <div class="panel"><h3 data-i="addT">نشاط جديد</h3>
+    <div class="cols">
+      <div class="field"><label data-i="fName">النشاط</label><input id="fName"></div>
+      <div class="field"><label data-i="fW">الوزن النسبي (%)</label><input id="fW" type="number" step="any" value="10"></div>
+      <div class="field"><label data-i="fP">المخطط %</label><input id="fP" type="number" step="any" value="50"></div>
+      <div class="field"><label data-i="fA">الفعلي % (من تصوير الدرون)</label><input id="fA" type="number" step="any" value="40"></div>
+    </div>
+    <button class="btn primary" onclick="addAct()" data-i="addBtn">إضافة النشاط</button>
+  </div>
+
+  <div class="panel"><h3 data-i="listT">الأنشطة</h3><div class="list" id="list"></div>
+    <p class="note" data-i="note">في التشغيل الكامل: صور الدرون الأسبوعية بتتعالج وتطلع النسبة الفعلية تلقائياً لكل نشاط — هنا بتسجلها بنفسك للتجربة.</p></div>
+</div>
+<script src="../../assets/app.js"></script>
+<script>
+const I = {
+ ar:{t:'متابعة الإنجاز بالدرون',s:'مخطط × فعلي لكل نشاط — الانحراف بيبان بدري قبل ما يكبر',chartT:'المخطط مقابل الفعلي',lgP:'■ المخطط (أزرق)',lgA:'■ الفعلي (برتقالي)',addT:'نشاط جديد',fName:'النشاط',fW:'الوزن النسبي (%)',fP:'المخطط %',fA:'الفعلي % (من تصوير الدرون)',addBtn:'إضافة النشاط',listT:'الأنشطة',note:'في التشغيل الكامل: صور الدرون الأسبوعية بتتعالج وتطلع النسبة الفعلية تلقائياً لكل نشاط — هنا بتسجلها بنفسك للتجربة.',overall:'إنجاز المشروع الكلي (مرجّح)',dev:'الانحراف الكلي',behind:'متأخر',ahead:'متقدم',ontrack:'على الخطة',upd:'تحديث الفعلي',del:'حذف',planned:'مخطط',actual:'فعلي',weight:'وزن'},
+ en:{t:'Drone Progress Tracking',s:'Planned vs actual per activity — deviation shows early, before it grows',chartT:'Planned vs Actual',lgP:'■ Planned (blue)',lgA:'■ Actual (orange)',addT:'New Activity',fName:'Activity',fW:'Weight (%)',fP:'Planned %',fA:'Actual % (from drone capture)',addBtn:'Add Activity',listT:'Activities',note:'In full operation, weekly drone imagery is processed to produce the actual % automatically per activity — here you record it manually to try the model.',overall:'Overall project progress (weighted)',dev:'Overall deviation',behind:'BEHIND',ahead:'AHEAD',ontrack:'ON TRACK',upd:'Update actual',del:'Delete',planned:'Planned',actual:'Actual',weight:'Weight'}
+};
+const lang = Lang.apply(I);
+const KEY='dp-acts';
+let acts = Store.read(KEY, [
+ {id:1, name:'Earthworks — أعمال الحفر والردم', w:15, p:100, a:100},
+ {id:2, name:'Foundations — الأساسات', w:25, p:90, a:82},
+ {id:3, name:'Concrete frame — الهيكل الخرساني', w:35, p:55, a:41},
+ {id:4, name:'Blockwork — أعمال المباني', w:15, p:20, a:18},
+ {id:5, name:'MEP rough-in — تأسيسات كهر وميكانيكا', w:10, p:10, a:6}
+]);
+function save(){ Store.write(KEY, acts); }
+function addAct(){
+  const name=$('#fName').value.trim(); if(!name) return;
+  acts.push({id:Date.now(), name, w:parseFloat($('#fW').value)||0, p:parseFloat($('#fP').value)||0, a:parseFloat($('#fA').value)||0});
+  save(); $('#fName').value=''; render();
+}
+function updAct(id){ const v=prompt(lang==='ar'?'النسبة الفعلية الجديدة %':'New actual %'); if(v===null) return; const it=acts.find(x=>x.id===id); it.a=Math.max(0,Math.min(100,parseFloat(v)||0)); save(); render(); }
+function delAct(id){ acts=acts.filter(x=>x.id!==id); save(); render(); }
+function render(){
+  const tw=acts.reduce((s,x)=>s+x.w,0)||1;
+  const wp=acts.reduce((s,x)=>s+x.w*x.p,0)/tw, wa=acts.reduce((s,x)=>s+x.w*x.a,0)/tw;
+  const dev=wa-wp;
+  $('#stats').innerHTML=`<div class="stat"><b>${wa.toFixed(1)}%</b><span>${I[lang].overall}</span></div>
+   <div class="stat"><b style="color:${dev<-2?'var(--bad)':dev>2?'var(--ok)':'var(--warn)'}">${dev>=0?'+':''}${dev.toFixed(1)}%</b><span>${I[lang].dev} — ${dev<-2?I[lang].behind:dev>2?I[lang].ahead:I[lang].ontrack}</span></div>
+   <div class="stat"><b>${acts.length}</b><span>${I[lang].listT}</span></div>`;
+  $('#list').innerHTML=acts.map(x=>{const d=x.a-x.p;return `<div class="item">
+    <div class="rowb"><span class="t">${esc(x.name)}</span><span class="chip ${d<-2?'bad':d>2?'ok':'warn'}">${d>=0?'+':''}${d}%</span></div>
+    <div class="m">${I[lang].weight} ${x.w}% • ${I[lang].planned} ${x.p}% • ${I[lang].actual} ${x.a}%</div>
+    <div class="bar" style="margin:6px 0"><i style="width:${x.a}%;background:linear-gradient(90deg,#38bdf8,#f59e0b)"></i></div>
+    <div class="rowb"><button class="btn mini" onclick="updAct(${x.id})">${I[lang].upd}</button>
+    <button class="btn mini danger" onclick="delAct(${x.id})">${I[lang].del}</button></div></div>`;}).join('');
+  const c=$('#chart'), ctx=c.getContext('2d'), W=c.width, H=c.height;
+  ctx.clearRect(0,0,W,H); const rtl=document.documentElement.dir==='rtl';
+  const n=Math.max(acts.length,1), bw=Math.min(46,(W-80)/n/2.4), gap=(W-60)/n;
+  ctx.strokeStyle='#23425c'; ctx.beginPath(); ctx.moveTo(30,H-30); ctx.lineTo(W-10,H-30); ctx.stroke();
+  ctx.fillStyle='#9db6c7'; ctx.font='12px Tahoma';
+  acts.forEach((x,i)=>{
+    const cx=40+i*gap+gap/2;
+    const ph=(x.p/100)*(H-70), ah=(x.a/100)*(H-70);
+    ctx.fillStyle='#38bdf8'; ctx.fillRect(cx-bw-3, H-30-ph, bw, ph);
+    ctx.fillStyle='#f59e0b'; ctx.fillRect(cx+3, H-30-ah, bw, ah);
+    ctx.fillStyle='#9db6c7'; ctx.textAlign='center';
+    ctx.fillText(String(x.name).slice(0,14), cx, H-12);
+    ctx.fillText(x.p+'%', cx-bw/2-3, H-38-ph); ctx.fillText(x.a+'%', cx+bw/2+3, H-38-ah);
+  });
+}
+render();
+</script>
+</body>
+</html>
