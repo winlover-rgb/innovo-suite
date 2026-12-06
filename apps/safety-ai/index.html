@@ -43,24 +43,31 @@ const I = {
 };
 const lang = Lang.apply(I);
 const KEY='sa-alerts';
-let alerts = Store.read(KEY, [
- {id:1, kind:'no_helmet', zone:'CAM 2 — Tower A, L5', ts:Date.now()-42*60000, src:'ai', st:'open'},
- {id:2, kind:'edge', zone:'CAM 5 — Slab edge, Zone C', ts:Date.now()-95*60000, src:'ai', st:'ack'},
- {id:3, kind:'no_vest', zone:'CAM 1 — Main gate', ts:Date.now()-180*60000, src:'ai', st:'res'}
-]);
+const SEED = [
+ {kind:'no_helmet', zone:'CAM 2 — Tower A, L5', ts:Date.now()-42*60000, src:'ai', st:'open'},
+ {kind:'edge', zone:'CAM 5 — Slab edge, Zone C', ts:Date.now()-95*60000, src:'ai', st:'ack'},
+ {kind:'no_vest', zone:'CAM 1 — Main gate', ts:Date.now()-180*60000, src:'ai', st:'res'}
+];
+let alerts = Store.read(KEY, SEED);
 function save(){ Store.write(KEY, alerts); }
+SyncStore.load('safety-ai','alerts',KEY,SEED).then(x=>{ alerts=x; render(); });
 function timeStr(ts){ const d=new Date(ts); return d.toLocaleTimeString(lang==='ar'?'ar-EG':'en-GB',{hour:'2-digit',minute:'2-digit'}); }
-function simulate(){
+async function simulate(){
   const kinds=['no_helmet','no_vest','edge','lifting'];
   const zones=['CAM 1 — Main gate','CAM 2 — Tower A, L5','CAM 3 — Tower B, L2','CAM 4 — Storage yard','CAM 5 — Slab edge, Zone C','CAM 6 — Crane base'];
-  alerts.unshift({id:Date.now(), kind:kinds[Math.floor(Math.random()*kinds.length)], zone:zones[Math.floor(Math.random()*zones.length)], ts:Date.now(), src:'ai', st:'open'});
+  const obj={kind:kinds[Math.floor(Math.random()*kinds.length)], zone:zones[Math.floor(Math.random()*zones.length)], ts:Date.now(), src:'ai', st:'open'};
+  try{ const saved=await SyncStore.create('safety-ai','alerts',obj); alerts.unshift({...obj, id:saved.id}); }
+  catch(e){ alerts.unshift({id:Date.now(), ...obj}); }
   save(); render();
 }
-function report(){
-  alerts.unshift({id:Date.now(), kind:$('#fType').value, zone:$('#fZone').value.trim()||'—', ts:Date.now(), src:'manual', st:'open'});
+async function report(){
+  const obj={kind:$('#fType').value, zone:$('#fZone').value.trim()||'—', ts:Date.now(), src:'manual', st:'open'};
+  try{ const saved=await SyncStore.create('safety-ai','alerts',obj); alerts.unshift({...obj, id:saved.id}); }
+  catch(e){ alerts.unshift({id:Date.now(), ...obj}); }
   save(); $('#fZone').value=''; render();
 }
-function setSt(id, st){ const a=alerts.find(x=>x.id===id); a.st=st; save(); render(); }
+async function setSt(id, st){ const a=alerts.find(x=>x.id===id); a.st=st; save(); render();
+  try{ await SyncStore.update('safety-ai','alerts',id,a); }catch(e){} }
 function render(){
   const todayCount = alerts.filter(a=>new Date(a.ts).toDateString()===new Date().toDateString()).length;
   $('#stats').innerHTML =
