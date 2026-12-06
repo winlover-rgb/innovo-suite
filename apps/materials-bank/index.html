@@ -46,20 +46,26 @@ const I = {
 const lang = Lang.apply(I);
 document.querySelectorAll('[data-i-ph]').forEach(el=>{ el.placeholder = I[lang][el.getAttribute('data-i-ph')]; });
 const KEY='mb-items';
-let items = Store.read(KEY, [
- {id:1, mat:'Rebar 16mm — حديد تسليح', qty:4.5, unit:'طن', site:'Site A — التجمع', cond:'good', req:false},
- {id:2, mat:'Plywood sheets 18mm — كونتر', qty:120, unit:'لوح', site:'Site B — العاصمة', cond:'used', req:false},
- {id:3, mat:'Concrete blocks 20cm — طوب أسمنتي', qty:3000, unit:'عدد', site:'Site C — أكتوبر', cond:'new', req:true}
-]);
+const SEED = [
+ {mat:'Rebar 16mm — حديد تسليح', qty:4.5, unit:'طن', site:'Site A — التجمع', cond:'good', req:false},
+ {mat:'Plywood sheets 18mm — كونتر', qty:120, unit:'لوح', site:'Site B — العاصمة', cond:'used', req:false},
+ {mat:'Concrete blocks 20cm — طوب أسمنتي', qty:3000, unit:'عدد', site:'Site C — أكتوبر', cond:'new', req:true}
+];
+let items = Store.read(KEY, SEED);
 function save(){ Store.write(KEY, items); }
-function addItem(){
+SyncStore.load('materials-bank','items',KEY,SEED).then(x=>{ items=x; render(); });
+async function addItem(){
   const mat=$('#fMat').value.trim(), qty=parseFloat($('#fQty').value), site=$('#fSite').value.trim();
   if(!mat || !(qty>0) || !site){ alert(I[lang].need); return; }
-  items.unshift({id:Date.now(), mat, qty, unit:$('#fUnit').value, site, cond:$('#fCond').value, req:false});
+  const obj={mat, qty, unit:$('#fUnit').value, site, cond:$('#fCond').value, req:false};
+  try{ const saved = await SyncStore.create('materials-bank','items',obj); items.unshift({...obj, id:saved.id}); }
+  catch(e){ items.unshift({id:Date.now(), ...obj}); }
   save(); $('#fMat').value=''; $('#fQty').value=''; render();
 }
-function toggleReq(id){ const it=items.find(x=>x.id===id); it.req=!it.req; save(); render(); }
-function delItem(id){ items=items.filter(x=>x.id!==id); save(); render(); }
+async function toggleReq(id){ const it=items.find(x=>x.id===id); it.req=!it.req; save(); render();
+  try{ await SyncStore.update('materials-bank','items',id,it); }catch(e){} }
+async function delItem(id){ items=items.filter(x=>x.id!==id); save(); render();
+  try{ await SyncStore.remove('materials-bank','items',id); }catch(e){} }
 function render(){
   const q=($('#q').value||'').toLowerCase();
   const sites=new Set(items.map(x=>x.site)).size;
