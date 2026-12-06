@@ -1,4 +1,48 @@
 // Shared helpers for the Innovo Ideas Suite
+const API_BASE = 'https://innovo-suite-api.vercel.app';
+// SyncStore: data apps read/write the shared Neon DB through the API,
+// with localStorage as an offline cache/seed so the app works without a network.
+const SyncStore = {
+  async load(app, coll, key, seed){
+    let local = Store.read(key, null);
+    try{
+      const r = await fetch(`${API_BASE}/api/${app}/${coll}`);
+      if(r.ok){
+        const j = await r.json();
+        const items = (j.items || []).map(it => { const {created_at, ...rest} = it; return rest; });
+        if(items.length){ Store.write(key, items); return items; }
+        if(local && local.length) return local;
+        // first sync: seed the shared DB with the built-in demo data, then re-read with server ids
+        for(const it of seed){ try{ await this.create(app, coll, it); }catch(e){} }
+        try{
+          const r2 = await fetch(`${API_BASE}/api/${app}/${coll}`);
+          if(r2.ok){
+            const j2 = await r2.json();
+            const items2 = (j2.items || []).map(it => { const {created_at, ...rest} = it; return rest; });
+            if(items2.length){ Store.write(key, items2); return items2; }
+          }
+        }catch(e){}
+        return seed;
+      }
+    }catch(e){}
+    return local ?? seed;
+  },
+  async create(app, coll, obj){
+    const r = await fetch(`${API_BASE}/api/${app}/${coll}`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(obj)});
+    if(!r.ok) throw new Error('api create failed');
+    return r.json();
+  },
+  async update(app, coll, id, obj){
+    const r = await fetch(`${API_BASE}/api/${app}/${coll}/${id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(obj)});
+    if(!r.ok) throw new Error('api update failed');
+    return r.json();
+  },
+  async remove(app, coll, id){
+    const r = await fetch(`${API_BASE}/api/${app}/${coll}/${id}`, {method:'DELETE'});
+    if(!r.ok) throw new Error('api delete failed');
+    return r.json();
+  }
+};
 const Lang = {
   get(){ return localStorage.getItem('innovo-lang') || 'ar'; },
   set(l){ localStorage.setItem('innovo-lang', l); location.reload(); },
