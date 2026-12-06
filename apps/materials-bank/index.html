@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بنك المواد — Materials Bank</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a26">
+<link rel="icon" href="icon-192.png"><link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="logo" href="../../"><span class="mark">IN</span><span>Innovo Egypt</span></a>
+  <div class="spacer"></div>
+  <button class="lang" id="langBtn" onclick="Lang.set(Lang.get()==='ar'?'en':'ar')">English</button>
+</div></header>
+<div class="wrap">
+  <div class="apphead"><div class="ic" style="background:#f59e0b22;border:1px solid #f59e0b55">🧱</div>
+    <div><h1 data-i="t">بنك المواد بين المواقع</h1><p data-i="s">انشر فائض موقعك — واطلب فائض غيرك قبل ما تشتري جديد</p></div></div>
+
+  <div class="cols" id="stats"></div>
+
+  <div class="panel"><h3 data-i="addT">نشر مادة فائضة</h3>
+    <div class="cols">
+      <div class="field"><label data-i="fMat">المادة</label><input id="fMat" placeholder="حديد تسليح 16مم / Rebar 16mm"></div>
+      <div class="field"><label data-i="fQty">الكمية</label><input id="fQty" type="number" min="0" step="any"></div>
+      <div class="field"><label data-i="fUnit">الوحدة</label>
+        <select id="fUnit"><option>طن</option><option>م3</option><option>م2</option><option>عدد</option><option>م.ط</option><option>لوح</option></select></div>
+      <div class="field"><label data-i="fSite">الموقع / المشروع</label><input id="fSite"></div>
+      <div class="field"><label data-i="fCond">الحالة</label>
+        <select id="fCond"><option value="new">جديد</option><option value="good">سليم فائض</option><option value="used">مستعمل صالح</option></select></div>
+    </div>
+    <button class="btn primary" onclick="addItem()" data-i="addBtn">نشر المادة</button>
+  </div>
+
+  <div class="panel"><h3 data-i="listT">المواد المتاحة الآن</h3>
+    <div class="field"><input id="q" data-i-ph="searchPh" placeholder="ابحث بمادة أو موقع…" oninput="render()"></div>
+    <div class="list" id="list"></div>
+    <p class="note" data-i="note">النموذج التجريبي: البيانات محفوظة على هذا الجهاز. عند ربط قاعدة البيانات المركزية ستظهر مواد كل المواقع لحظياً للجميع.</p>
+  </div>
+</div>
+<script src="../../assets/app.js"></script>
+<script>
+const I = {
+ ar:{t:'بنك المواد بين المواقع',s:'انشر فائض موقعك — واطلب فائض غيرك قبل ما تشتري جديد',addT:'نشر مادة فائضة',fMat:'المادة',fQty:'الكمية',fUnit:'الوحدة',fSite:'الموقع / المشروع',fCond:'الحالة',addBtn:'نشر المادة',listT:'المواد المتاحة الآن',searchPh:'ابحث بمادة أو موقع…',note:'النموذج التجريبي: البيانات محفوظة على هذا الجهاز. عند ربط قاعدة البيانات المركزية ستظهر مواد كل المواقع لحظياً للجميع.',avail:'متاحة',req:'محجوزة',reqBtn:'طلب نقل',unreqBtn:'إلغاء الحجز',del:'حذف',items:'مادة منشورة',sites:'موقع مشارك',reserved:'مادة محجوزة للنقل',cond_new:'جديد',cond_good:'سليم فائض',cond_used:'مستعمل صالح',empty:'لا توجد مواد مطابقة — انشر أول مادة من موقعك.',need:'اكتب المادة والكمية والموقع أولاً'},
+ en:{t:'Inter-Site Materials Bank',s:'Post your site surplus — request others’ before buying new',addT:'Post a Surplus Material',fMat:'Material',fQty:'Quantity',fUnit:'Unit',fSite:'Site / Project',fCond:'Condition',addBtn:'Post Material',listT:'Materials Available Now',searchPh:'Search by material or site…',note:'Prototype: data is stored on this device. Once the central database is connected, every site’s materials appear live for everyone.',avail:'Available',req:'Reserved',reqBtn:'Request Transfer',unreqBtn:'Release',del:'Delete',items:'materials listed',sites:'sites sharing',reserved:'reserved for transfer',cond_new:'New',cond_good:'Good surplus',cond_used:'Used, serviceable',empty:'No matching materials — post the first one from your site.',need:'Enter material, quantity and site first'}
+};
+const lang = Lang.apply(I);
+document.querySelectorAll('[data-i-ph]').forEach(el=>{ el.placeholder = I[lang][el.getAttribute('data-i-ph')]; });
+const KEY='mb-items';
+let items = Store.read(KEY, [
+ {id:1, mat:'Rebar 16mm — حديد تسليح', qty:4.5, unit:'طن', site:'Site A — التجمع', cond:'good', req:false},
+ {id:2, mat:'Plywood sheets 18mm — كونتر', qty:120, unit:'لوح', site:'Site B — العاصمة', cond:'used', req:false},
+ {id:3, mat:'Concrete blocks 20cm — طوب أسمنتي', qty:3000, unit:'عدد', site:'Site C — أكتوبر', cond:'new', req:true}
+]);
+function save(){ Store.write(KEY, items); }
+function addItem(){
+  const mat=$('#fMat').value.trim(), qty=parseFloat($('#fQty').value), site=$('#fSite').value.trim();
+  if(!mat || !(qty>0) || !site){ alert(I[lang].need); return; }
+  items.unshift({id:Date.now(), mat, qty, unit:$('#fUnit').value, site, cond:$('#fCond').value, req:false});
+  save(); $('#fMat').value=''; $('#fQty').value=''; render();
+}
+function toggleReq(id){ const it=items.find(x=>x.id===id); it.req=!it.req; save(); render(); }
+function delItem(id){ items=items.filter(x=>x.id!==id); save(); render(); }
+function render(){
+  const q=($('#q').value||'').toLowerCase();
+  const sites=new Set(items.map(x=>x.site)).size;
+  $('#stats').innerHTML =
+    `<div class="stat"><b>${items.length}</b><span>${I[lang].items}</span></div>
+     <div class="stat"><b>${sites}</b><span>${I[lang].sites}</span></div>
+     <div class="stat"><b>${items.filter(x=>x.req).length}</b><span>${I[lang].reserved}</span></div>`;
+  const rows = items.filter(x=>!q || (x.mat+' '+x.site).toLowerCase().includes(q));
+  $('#list').innerHTML = rows.length ? rows.map(x=>`
+   <div class="item"><div class="rowb"><span class="t">${esc(x.mat)}</span>
+     <span class="chip ${x.req?'warn':'ok'}">${x.req?I[lang].req:I[lang].avail}</span>
+     <span class="chip info">${I[lang]['cond_'+x.cond]}</span></div>
+     <div class="m">${x.qty} ${esc(x.unit)} • ${esc(x.site)}</div>
+     <div class="rowb" style="margin-top:6px">
+       <button class="btn mini" onclick="toggleReq(${x.id})">${x.req?I[lang].unreqBtn:I[lang].reqBtn}</button>
+       <button class="btn mini danger" onclick="delItem(${x.id})">${I[lang].del}</button>
+     </div></div>`).join('') : `<p class="note">${I[lang].empty}</p>`;
+}
+render();
+</script>
+</body>
+</html>
